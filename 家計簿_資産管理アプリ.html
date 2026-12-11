@@ -1,0 +1,4125 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>家計簿・資産管理アプリ</title>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bgBase: '#F6F5F2',
+            cardBorder: '#E5E4DF',
+            charcoal: '#1E1E1E',
+            charcoalSub: '#5A5A55',
+            mutedText: '#8E8E88',
+            softYellow: '#FBE68B',
+            softYellowDeep: '#F5D657',
+            incomeGreen: '#138A5B',
+            expenseRed: '#D94336'
+          },
+          boxShadow: {
+            card: '0 2px 10px rgba(30, 30, 30, 0.03)',
+            nav: '0 -4px 20px rgba(30, 30, 30, 0.05)',
+            sheet: '0 -10px 30px rgba(30, 30, 30, 0.14)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #EFEFED;
+      color: #1E1E1E;
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      overscroll-behavior-y: none;
+    }
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6D5CE;
+      border-radius: 9999px;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.16s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center">
+
+  <!-- Mobile Frame Container -->
+  <div id="app" class="w-full max-w-[430px] min-h-screen bg-bgBase flex flex-col relative shadow-md border-x border-cardBorder/80">
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-20 bg-bgBase/95 backdrop-blur-md px-5 pt-3.5 pb-3 flex items-center justify-between border-b border-cardBorder/60">
+      <div class="flex items-center gap-2">
+        <span class="text-[17px] font-extrabold tracking-tight text-charcoal">家計簿・資産管理アプリ</span>
+      </div>
+      <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-cardBorder text-charcoalSub">
+        2026年12月
+      </span>
+    </header>
+
+    <!-- Main Scrollable View Area -->
+    <main id="main-content" class="flex-1 overflow-y-auto px-4 pb-28 pt-3">
+      <!-- Rendered via JavaScript -->
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+      <div class="bg-charcoal text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+        <span class="w-2 h-2 rounded-full bg-softYellow"></span>
+        <span id="toast-message">保存しました</span>
+      </div>
+    </div>
+
+    <!-- Bottom 5-Tab Navigation Bar -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 bg-white/95 backdrop-blur-md border-t border-cardBorder shadow-nav px-2 pt-2 pb-4">
+      <div class="grid grid-cols-5 items-center">
+        <!-- ホーム -->
+        <button type="button" onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center gap-1 py-1">
+          <div class="nav-pill w-14 h-8 rounded-full flex items-center justify-center transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5" />
+              <path d="M5 9.5V19a1 1 0 001 1h12a1 1 0 001-1V9.5" />
+              <path d="M9.5 20v-6h5v6" />
+            </svg>
+          </div>
+          <span class="nav-label text-[11px] font-semibold">ホーム</span>
+        </button>
+
+        <!-- 履歴 -->
+        <button type="button" onclick="switchTab('history')" data-tab="history" class="nav-btn flex flex-col items-center justify-center gap-1 py-1">
+          <div class="nav-pill w-14 h-8 rounded-full flex items-center justify-center transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12 7 12 12 15 14" />
+            </svg>
+          </div>
+          <span class="nav-label text-[11px] font-semibold">履歴</span>
+        </button>
+
+        <!-- 資産 -->
+        <button type="button" onclick="switchTab('assets')" data-tab="assets" class="nav-btn flex flex-col items-center justify-center gap-1 py-1">
+          <div class="nav-pill w-14 h-8 rounded-full flex items-center justify-center transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2v-2" />
+              <path d="M21 12a2 2 0 00-2-2h-4a2 2 0 000 4h4a2 2 0 002-2z" />
+            </svg>
+          </div>
+          <span class="nav-label text-[11px] font-semibold">資産</span>
+        </button>
+
+        <!-- 収入 -->
+        <button type="button" onclick="switchTab('income')" data-tab="income" class="nav-btn flex flex-col items-center justify-center gap-1 py-1">
+          <div class="nav-pill w-14 h-8 rounded-full flex items-center justify-center transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 8l3 4.5L15 8" />
+              <path d="M12 12.5V17" />
+              <path d="M9.5 13h5" />
+              <path d="M9.5 15.5h5" />
+            </svg>
+          </div>
+          <span class="nav-label text-[11px] font-semibold">収入</span>
+        </button>
+
+        <!-- 振り返り -->
+        <button type="button" onclick="switchTab('review')" data-tab="review" class="nav-btn flex flex-col items-center justify-center gap-1 py-1">
+          <div class="nav-pill w-14 h-8 rounded-full flex items-center justify-center transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="18" x2="7" y2="12" />
+              <line x1="12" y1="18" x2="12" y2="7" />
+              <line x1="17" y1="18" x2="17" y2="10" />
+            </svg>
+          </div>
+          <span class="nav-label text-[11px] font-semibold">振り返り</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Bottom Sheet / Modal Overlay Root -->
+    <div id="modal-root" class="hidden fixed inset-0 z-40 flex items-end justify-center bg-charcoal/40 backdrop-blur-[2px] animate-fade-in">
+      <!-- Dynamic Modal / Sheet Content -->
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. STATE & SEED DATA
+     * =========================================================================
+     */
+    const STORAGE_KEY = 'kakeibo_asset_manager_clean_v1';
+
+    const WORKPLACE_COLORS = [
+      { id: 'yellow', name: 'イエロー', hex: '#F9D857' },
+      { id: 'blue', name: 'ブルー', hex: '#3B82F6' },
+      { id: 'emerald', name: 'グリーン', hex: '#10B981' },
+      { id: 'coral', name: 'コーラル', hex: '#F97316' },
+      { id: 'purple', name: 'パープル', hex: '#8B5CF6' },
+      { id: 'charcoal', name: 'チャコール', hex: '#1E1E1E' }
+    ];
+
+    const DEFAULT_STATE = {
+      currentYearMonth: '2026-12',
+      todayStr: '2026-12-11',
+      monthlyBudget: 80000,
+      monthlyIncomeGoal: 50000,
+      allowanceBudget: 15850, // 15,850 - 850 = 15,000
+      cafeteriaBudget: 8480,  // 8,480 - 480 = 8,000
+      handoverSelf: 15000,
+      handoverFamily: 0,
+      assets: [
+        { id: 'juroku', name: '十六銀行', type: 'bank', balance: 245000 },
+        { id: 'smbc', name: '三井住友銀行', type: 'bank', balance: 180000 },
+        { id: 'cash', name: '現金', type: 'cash', balance: 18500 },
+        { id: 'ic', name: '交通系IC', type: 'card', balance: 4520 },
+        { id: 'paypay', name: 'PayPay', type: 'mobile', balance: 12400 },
+        { id: 'campuspay', name: 'キャンパスペイ', type: 'campus', balance: 3500 }
+      ],
+      workplaces: [
+        {
+          id: 'wp_yamato',
+          name: 'ヤマト運輸',
+          color: '#F9D857',
+          colorName: 'イエロー',
+          genre: '配送・物流・軽作業',
+          location: '岐阜県各務原市',
+          closingDay: '月末',
+          payoutCycle: 'nextMonth', // 'sameMonth' | 'nextMonth'
+          payoutDay: 15,
+          assetId: 'juroku',
+          hourlyWage: 1500,
+          transportAllowance: 400
+        },
+        {
+          id: 'wp_sushiro',
+          name: 'スシロー',
+          color: '#3B82F6',
+          colorName: 'ブルー',
+          genre: '居酒屋・カフェ・他飲食店',
+          location: '愛知県名古屋市中区',
+          closingDay: '月末',
+          payoutCycle: 'nextMonth', // 'sameMonth' | 'nextMonth'
+          payoutDay: 15,
+          assetId: 'juroku',
+          hourlyWage: 1250,
+          transportAllowance: 300
+        }
+      ],
+      shifts: [
+        // 2026年11月勤務分 -> 翌月払い (2026年12月15日支給)
+        {
+          id: 'sh_1101',
+          workplaceId: 'wp_yamato',
+          date: '2026-11-08',
+          startTime: '09:00',
+          endTime: '18:00',
+          breakMinutes: 60,
+          hours: 8,
+          lateNightHours: 0,
+          hourlyWage: 1500,
+          transportAllowance: 400,
+          pay: 12400,
+          memo: '仕分け・配送補助',
+          createdAt: 1794100000000
+        },
+        {
+          id: 'sh_1102',
+          workplaceId: 'wp_yamato',
+          date: '2026-11-15',
+          startTime: '09:00',
+          endTime: '18:00',
+          breakMinutes: 60,
+          hours: 8,
+          lateNightHours: 0,
+          hourlyWage: 1500,
+          transportAllowance: 400,
+          pay: 12400,
+          memo: '週末シフト',
+          createdAt: 1794700000000
+        },
+        {
+          id: 'sh_1103',
+          workplaceId: 'wp_sushiro',
+          date: '2026-11-22',
+          startTime: '17:00',
+          endTime: '22:00',
+          breakMinutes: 0,
+          hours: 5,
+          lateNightHours: 0,
+          hourlyWage: 1250,
+          transportAllowance: 300,
+          pay: 6550,
+          memo: 'ホール・キッチン',
+          createdAt: 1795300000000
+        },
+        // 2026年12月勤務分 -> 翌月払い (2027年1月15日支給)
+        // 12/11以前 = 勤務済み
+        {
+          id: 'sh_1201',
+          workplaceId: 'wp_yamato',
+          date: '2026-12-05',
+          startTime: '09:00',
+          endTime: '14:00',
+          breakMinutes: 0,
+          hours: 5,
+          lateNightHours: 0,
+          hourlyWage: 1500,
+          transportAllowance: 400,
+          pay: 7900,
+          memo: '午前仕分け',
+          createdAt: 1796450000000
+        },
+        {
+          id: 'sh_1202',
+          workplaceId: 'wp_yamato',
+          date: '2026-12-09',
+          startTime: '19:00',
+          endTime: '23:00',
+          breakMinutes: 0,
+          hours: 4,
+          lateNightHours: 1,
+          hourlyWage: 1500,
+          transportAllowance: 400,
+          pay: 6775, // 6000 + 375(深夜25% 1h) + 400(交通費)
+          memo: '夜間仕分け（深夜1h含む）',
+          createdAt: 1796800000000
+        },
+        // 12/11より後 = 予定分
+        {
+          id: 'sh_1203',
+          workplaceId: 'wp_sushiro',
+          date: '2026-12-19',
+          startTime: '17:00',
+          endTime: '22:00',
+          breakMinutes: 0,
+          hours: 5,
+          lateNightHours: 0,
+          hourlyWage: 1250,
+          transportAllowance: 300,
+          pay: 6550,
+          memo: '土曜ディナーシフト',
+          createdAt: 1796900000000
+        },
+        {
+          id: 'sh_1204',
+          workplaceId: 'wp_yamato',
+          date: '2026-12-26',
+          startTime: '09:00',
+          endTime: '16:00',
+          breakMinutes: 60,
+          hours: 6,
+          lateNightHours: 0,
+          hourlyWage: 1500,
+          transportAllowance: 400,
+          pay: 9400,
+          memo: '年末繁忙期シフト',
+          createdAt: 1796910000000
+        }
+      ],
+      confirmedPayoutOverrides: {},
+      expenses: [
+        {
+          id: 'exp_1201',
+          amount: 1250,
+          category: '食費',
+          paymentMethod: '現金',
+          deductAsset: false,
+          purpose: null,
+          date: '2026-12-09',
+          memo: 'スーパーで食材まとめ買い',
+          createdAt: 1796800000000
+        },
+        {
+          id: 'exp_1202',
+          amount: 850,
+          category: '外食',
+          paymentMethod: 'PayPay',
+          deductAsset: false,
+          purpose: 'お小遣い',
+          date: '2026-12-06',
+          memo: 'カフェでランチ',
+          createdAt: 1796540000000
+        },
+        {
+          id: 'exp_1203',
+          amount: 480,
+          category: '学食',
+          paymentMethod: 'キャンパスペイ',
+          deductAsset: false,
+          purpose: '学食代',
+          date: '2026-12-04',
+          memo: '学食で唐揚げ丼',
+          createdAt: 1796360000000
+        },
+        {
+          id: 'exp_1001',
+          amount: 210,
+          category: '交通費',
+          paymentMethod: '交通系IC',
+          deductAsset: false,
+          purpose: null,
+          date: '2026-10-14',
+          memo: 'バス通学利用',
+          createdAt: 1791900000000
+        },
+        {
+          id: 'exp_1002',
+          amount: 2400,
+          category: '趣味・娯楽',
+          paymentMethod: 'PayPay',
+          deductAsset: false,
+          purpose: 'お小遣い',
+          date: '2026-10-15',
+          memo: '書籍購入',
+          createdAt: 1791990000000
+        },
+        {
+          id: 'exp_1003',
+          amount: 1296,
+          category: '日用品',
+          paymentMethod: '現金',
+          deductAsset: false,
+          purpose: null,
+          date: '2026-10-16',
+          memo: '日用品・文房具補充',
+          createdAt: 1792080000000
+        },
+        {
+          id: 'exp_1004',
+          amount: 3775,
+          category: 'その他',
+          paymentMethod: 'JCBカード',
+          deductAsset: false,
+          purpose: null,
+          date: '2026-10-18',
+          memo: '衣類・雑貨購入',
+          createdAt: 1792250000000
+        }
+      ],
+      incomes: [
+        {
+          id: 'inc_1201',
+          amount: 10000,
+          category: '副業',
+          assetId: 'smbc',
+          assetName: '三井住友銀行',
+          date: '2026-12-07',
+          memo: 'デザイン案件報酬',
+          createdAt: 1796620000000
+        },
+        {
+          id: 'inc_1202',
+          amount: 23650,
+          category: '臨時収入',
+          assetId: 'juroku',
+          assetName: '十六銀行',
+          date: '2026-12-01',
+          memo: '奨学金・仕送り調整分',
+          createdAt: 1796100000000
+        },
+        {
+          id: 'inc_1001',
+          amount: 42000,
+          category: 'アルバイト',
+          assetId: 'juroku',
+          assetName: '十六銀行',
+          date: '2026-10-10',
+          memo: '10月分アルバイト給与',
+          createdAt: 1791550000000
+        }
+      ],
+      assetLogs: [
+        {
+          id: 'alog_1201',
+          assetId: 'smbc',
+          assetName: '三井住友銀行',
+          delta: 10000,
+          tag: '副業',
+          memo: 'デザイン案件報酬',
+          date: '2026-12-07',
+          createdAt: 1796620000000
+        },
+        {
+          id: 'alog_1202',
+          assetId: 'campuspay',
+          assetName: 'キャンパスペイ',
+          delta: 3500,
+          tag: 'チャージ',
+          memo: '生協・学食プリペイドチャージ',
+          date: '2026-12-02',
+          createdAt: 1796180000000
+        },
+        {
+          id: 'alog_1203',
+          assetId: 'juroku',
+          assetName: '十六銀行',
+          delta: 31350,
+          tag: 'アルバイト給与',
+          memo: '11月勤務分給与振込（ヤマト運輸・スシロー）',
+          date: '2026-12-15',
+          createdAt: 1796110000000
+        },
+        {
+          id: 'alog_1204',
+          assetId: 'cash',
+          assetName: '現金',
+          delta: 18500,
+          tag: '残高調整',
+          memo: 'ATM引き出し (生活費補充)',
+          date: '2026-12-01',
+          createdAt: 1796070000000
+        },
+        {
+          id: 'alog_1205',
+          assetId: 'ic',
+          assetName: '交通系IC',
+          delta: 4520,
+          tag: 'チャージ',
+          memo: '通学・学食用にチャージ',
+          date: '2026-12-01',
+          createdAt: 1796060000000
+        },
+        {
+          id: 'alog_1206',
+          assetId: 'paypay',
+          assetName: 'PayPay',
+          delta: 12400,
+          tag: 'チャージ',
+          memo: '銀行口座からチャージ',
+          date: '2026-12-01',
+          createdAt: 1796050000000
+        },
+        {
+          id: 'alog_1101',
+          assetId: 'juroku',
+          assetName: '十六銀行',
+          delta: 1400,
+          tag: '振込',
+          memo: '振込 コインプラス',
+          date: '2026-11-26',
+          createdAt: 1795500000000
+        },
+        {
+          id: 'alog_1001',
+          assetId: 'juroku',
+          assetName: '十六銀行',
+          delta: 42000,
+          tag: 'アルバイト',
+          memo: '10月分アルバイト給与',
+          date: '2026-10-10',
+          createdAt: 1791550000000
+        }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        const base = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const merged = {
+          ...base,
+          ...parsed,
+          assets: Array.isArray(parsed.assets) && parsed.assets.length > 0 ? parsed.assets : base.assets,
+          workplaces: Array.isArray(parsed.workplaces) && parsed.workplaces.length > 0 ? parsed.workplaces : base.workplaces,
+          shifts: Array.isArray(parsed.shifts) ? parsed.shifts : base.shifts,
+          confirmedPayoutOverrides: parsed.confirmedPayoutOverrides || {},
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : base.expenses,
+          incomes: Array.isArray(parsed.incomes) ? parsed.incomes : base.incomes,
+          assetLogs: Array.isArray(parsed.assetLogs) ? parsed.assetLogs : base.assetLogs
+        };
+        if (!merged.assets.some(a => a.id === 'campuspay')) {
+          merged.assets.push({
+            id: 'campuspay',
+            name: 'キャンパスペイ',
+            type: 'campus',
+            balance: 3500
+          });
+        }
+        return merged;
+      } catch (e) {
+        console.error('Failed to load state:', e);
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Failed to save state:', e);
+      }
+    }
+
+    // Navigation & View States
+    let activeTab = 'home';
+    let historySubTab = 'expense'; // 'expense' | 'calendar' | 'income'
+    let expenseCategoryScrollLeft = 0;
+
+    // Expense History Filter
+    let expFilter = {
+      keyword: '',
+      category: 'すべて',
+      periodPreset: 'all', // 'all' | 'thisMonth' | 'custom'
+      startDate: '',
+      endDate: ''
+    };
+
+    // Calendar State
+    let calYear = 2026;
+    let calMonth = 12;
+    let calSelectedDate = '2026-12-11';
+
+    // Income / Asset History Filter (in History Tab)
+    let incFilter = {
+      keyword: '',
+      assetId: 'all',
+      periodPreset: 'all',
+      startDate: '',
+      endDate: ''
+    };
+
+    // Assets Tab State
+    let assetListSearch = '';
+    let selectedAssetId = null;
+    let assetDetailSearch = '';
+
+    // Review Tab State
+    let reviewPeriodMode = 'thisMonth';
+    let reviewStartDate = '2026-12-01';
+    let reviewEndDate = '2026-12-11';
+
+    // Income Tab State
+    let incomeViewMode = 'month'; // 'month' | 'year'
+    let incomeYear = 2026;
+    let incomeMonth = 12;
+
+    // Draft States
+    let shiftDraft = {
+      editingId: null,
+      workplaceId: 'wp_yamato',
+      date: '2026-12-11',
+      inputMode: 'time',
+      startTime: '17:00',
+      endTime: '22:00',
+      breakMinutes: 0,
+      manualHours: '5',
+      memo: ''
+    };
+
+    let workplaceEditDraft = null;
+
+    let expenseDraft = {
+      editingId: null,
+      amount: '',
+      category: '食費',
+      paymentMethod: '現金',
+      deductAsset: false,
+      purpose: null,
+      date: '2026-12-11',
+      memo: ''
+    };
+
+    let extraIncomeDraft = {
+      amount: '',
+      category: '副業',
+      assetId: 'smbc',
+      date: '2026-12-11',
+      memo: ''
+    };
+
+    let adjustDraft = {
+      assetId: null,
+      mode: 'plus',
+      amount: '',
+      note: ''
+    };
+
+    let editingAssetLogDraft = null;
+
+    /**
+     * =========================================================================
+     * 2. FORMATTING & DOMAIN HELPERS
+     * =========================================================================
+     */
+    function formatYen(num) {
+      const n = Number(num) || 0;
+      const sign = n < 0 ? '-' : '';
+      return `${sign}¥${Math.abs(n).toLocaleString('ja-JP')}`;
+    }
+
+    function formatSignedYen(num) {
+      const n = Number(num) || 0;
+      if (n > 0) return `+¥${n.toLocaleString('ja-JP')}`;
+      if (n < 0) return `-¥${Math.abs(n).toLocaleString('ja-JP')}`;
+      return '¥0';
+    }
+
+    function formatHoursHM(hoursFloat) {
+      const totalMins = Math.round((Number(hoursFloat) || 0) * 60);
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${h}h${String(m).padStart(2, '0')}m`;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      if (!toast || !toastMsg) return;
+      toastMsg.textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2200);
+    }
+
+    function addMonthsYM(ym, delta) {
+      const [yStr, mStr] = ym.split('-');
+      let y = Number(yStr);
+      let m = Number(mStr) + delta;
+      while (m > 12) {
+        m -= 12;
+        y += 1;
+      }
+      while (m < 1) {
+        m += 12;
+        y -= 1;
+      }
+      return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
+    function formatYMJP(ym) {
+      const [y, m] = ym.split('-');
+      return `${y}年${Number(m)}月`;
+    }
+
+    function getWorkplace(wpId) {
+      return state.workplaces.find(w => w.id === wpId) || state.workplaces[0] || null;
+    }
+
+    function getShiftPayoutInfo(shift) {
+      const wp = getWorkplace(shift.workplaceId);
+      const workYM = (shift.date || '2026-12-11').slice(0, 7);
+      const cycle = wp ? wp.payoutCycle : 'nextMonth';
+      const payoutYM = cycle === 'nextMonth' ? addMonthsYM(workYM, 1) : workYM;
+      const pDay = wp && wp.payoutDay ? Number(wp.payoutDay) : 15;
+      const [py, pm] = payoutYM.split('-').map(Number);
+      const maxDay = new Date(py, pm, 0).getDate();
+      const clampedDay = Math.min(Math.max(1, pDay), maxDay);
+      const payoutDate = `${payoutYM}-${String(clampedDay).padStart(2, '0')}`;
+      const isScheduled = (shift.date || '') > state.todayStr;
+      return {
+        workYM,
+        payoutYM,
+        payoutDate,
+        cycle,
+        isScheduled
+      };
+    }
+
+    function getMonthShiftSummary(payoutYM) {
+      let totalHours = 0;
+      let workedHours = 0;
+      let scheduledHours = 0;
+      let earnedPay = 0;
+      let scheduledPay = 0;
+      const relevantShifts = [];
+
+      state.shifts.forEach(sh => {
+        const info = getShiftPayoutInfo(sh);
+        if (info.payoutYM === payoutYM) {
+          const hrs = Number(sh.hours) || 0;
+          const pay = Number(sh.pay) || 0;
+          totalHours += hrs;
+          if (info.isScheduled) {
+            scheduledHours += hrs;
+            scheduledPay += pay;
+          } else {
+            workedHours += hrs;
+            earnedPay += pay;
+          }
+          relevantShifts.push({ ...sh, ...info });
+        }
+      });
+
+      let confirmedTotal = 0;
+      state.workplaces.forEach(wp => {
+        const key = `${payoutYM}_${wp.id}`;
+        const wpShifts = relevantShifts.filter(s => s.workplaceId === wp.id);
+        const wpEarned = wpShifts.filter(s => !s.isScheduled).reduce((a, b) => a + (Number(b.pay) || 0), 0);
+        if (state.confirmedPayoutOverrides && state.confirmedPayoutOverrides[key] !== undefined) {
+          confirmedTotal += Number(state.confirmedPayoutOverrides[key]) || 0;
+        } else {
+          confirmedTotal += wpEarned;
+        }
+      });
+
+      const expectedPay = confirmedTotal + scheduledPay;
+
+      return {
+        totalHours,
+        workedHours,
+        scheduledHours,
+        earnedPay: confirmedTotal,
+        scheduledPay,
+        expectedPay,
+        shifts: relevantShifts.sort((a, b) => b.date.localeCompare(a.date))
+      };
+    }
+
+    const PAYMENT_ASSET_MAP = {
+      '現金': 'cash',
+      '交通系IC': 'ic',
+      'PayPay': 'paypay',
+      'JCBカード': 'juroku',
+      'Oliveカード': 'smbc',
+      'キャンパスペイ': 'campuspay'
+    };
+
+    function getMappedAsset(paymentMethod) {
+      const id = PAYMENT_ASSET_MAP[paymentMethod];
+      return state.assets.find(a => a.id === id) || null;
+    }
+
+    function getMonthExpenses(ym = state.currentYearMonth) {
+      return state.expenses.filter(e => e.date && e.date.startsWith(ym));
+    }
+
+    function getMonthManualIncomes(ym = state.currentYearMonth) {
+      return state.incomes.filter(i => i.date && i.date.startsWith(ym));
+    }
+
+    function getMonthTotalIncome(ym = state.currentYearMonth) {
+      const manualSum = getMonthManualIncomes(ym).reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
+      const shiftSum = getMonthShiftSummary(ym).earnedPay;
+      return manualSum + shiftSum;
+    }
+
+    function getMetrics() {
+      const mExps = getMonthExpenses(state.currentYearMonth);
+      const totalIncome = getMonthTotalIncome(state.currentYearMonth);
+      const totalSpent = mExps.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+      const netBalance = totalIncome - totalSpent;
+
+      const allowanceSpent = mExps
+        .filter(e => e.purpose === 'お小遣い')
+        .reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+
+      const cafeteriaSpent = mExps
+        .filter(e => e.purpose === '学食代')
+        .reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+
+      const allowanceRemaining = (Number(state.allowanceBudget) || 0) - allowanceSpent;
+      const cafeteriaRemaining = (Number(state.cafeteriaBudget) || 0) - cafeteriaSpent;
+      const totalAssets = state.assets.reduce((acc, a) => acc + (Number(a.balance) || 0), 0);
+
+      return {
+        totalIncome,
+        totalSpent,
+        netBalance,
+        allowanceSpent,
+        allowanceRemaining,
+        cafeteriaSpent,
+        cafeteriaRemaining,
+        totalAssets
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 3. TAB NAVIGATION & RENDER DISPATCHER
+     * =========================================================================
+     */
+    function switchTab(tab) {
+      if (tab === 'history' && activeTab !== 'history') {
+        expFilter.category = 'すべて';
+        expenseCategoryScrollLeft = 0;
+      }
+      if (tab !== 'assets') {
+        selectedAssetId = null;
+        assetDetailSearch = '';
+      }
+      activeTab = tab;
+      updateNavUI();
+      render();
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) mainEl.scrollTop = 0;
+    }
+
+    function updateNavUI() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isCurrent = btn.dataset.tab === activeTab;
+        const pill = btn.querySelector('.nav-pill');
+        const label = btn.querySelector('.nav-label');
+        if (!pill || !label) return;
+        if (isCurrent) {
+          pill.classList.add('bg-softYellow', 'text-charcoal');
+          pill.classList.remove('text-charcoalSub');
+          label.classList.add('text-charcoal', 'font-bold');
+          label.classList.remove('text-charcoalSub');
+        } else {
+          pill.classList.remove('bg-softYellow', 'text-charcoal');
+          pill.classList.add('text-charcoalSub');
+          label.classList.remove('text-charcoal', 'font-bold');
+          label.classList.add('text-charcoalSub');
+        }
+      });
+    }
+
+    function render() {
+      const mainEl = document.getElementById('main-content');
+      if (!mainEl) return;
+
+      if (activeTab === 'home') {
+        mainEl.innerHTML = renderHomeView();
+      } else if (activeTab === 'history') {
+        mainEl.innerHTML = renderHistoryView();
+      } else if (activeTab === 'assets') {
+        mainEl.innerHTML = selectedAssetId ? renderAssetDetailView(selectedAssetId) : renderAssetsView();
+      } else if (activeTab === 'income') {
+        mainEl.innerHTML = renderIncomeView();
+      } else if (activeTab === 'review') {
+        mainEl.innerHTML = renderReviewView();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. HOME VIEW
+     * =========================================================================
+     */
+    function renderHomeView() {
+      const m = getMetrics();
+      const budgetBase = Math.max(1, Number(state.monthlyBudget) || 80000);
+      const progressPct = Math.max(0, Math.min(100, Math.round((Math.max(0, m.netBalance) / budgetBase) * 100)));
+
+      return `
+        <div class="space-y-4 pb-2 animate-fade-in">
+          <div class="bg-white rounded-[28px] p-5 border border-cardBorder shadow-card space-y-5">
+
+            <!-- 今月の収支（予算設定ボタンなし） -->
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-[14px] font-bold text-charcoal mb-1">今月の収支</div>
+                  <div class="text-[36px] leading-tight font-extrabold tracking-tight ${m.netBalance < 0 ? 'text-expenseRed' : 'text-charcoal'}">
+                    ${formatSignedYen(m.netBalance)}
+                  </div>
+                  <div class="text-[12px] font-medium text-charcoalSub mt-1">
+                    収入 ${formatYen(m.totalIncome)} − 支出 ${formatYen(m.totalSpent)}
+                  </div>
+                </div>
+
+                <!-- Illustration -->
+                <div class="pt-1 pr-1 shrink-0">
+                  <svg class="w-16 h-14 text-charcoal" viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="6" y1="54" x2="74" y2="54" />
+                    <path d="M36 22c-3.5 0-6.5 2.5-6.5 6 0 2.5 1.5 4.6 3.7 5.5" />
+                    <path d="M33 21c1.5-3.5 5.5-5.5 9.5-4.5 3.5.8 5.8 4 5.3 7.5-.4 2.8-2.6 5-5.3 5.5" fill="currentColor" />
+                    <path d="M25 54c0-8.5 6.5-15 15-15s15 6.5 15 15" />
+                    <path d="M36 45h-11" />
+                    <rect x="15" y="43" width="8" height="11" rx="1.5" />
+                    <path d="M15 46h-2.5a1.5 1.5 0 000 3H15" />
+                    <path d="M17.5 39c0-1.5 1.5-2 1.5-3.5" stroke-width="1.8" />
+                    <path d="M21 39c0-1.5 1.5-2 1.5-3.5" stroke-width="1.8" />
+                    <path d="M60 54l-1.5-7h7L64 54" />
+                    <path d="M62 47v-5" />
+                    <path d="M62 43c-3 0-5-2-5-4.5 2.5 0 5 1.5 5 4.5z" />
+                    <path d="M62 42c3 0 5-2 5-4.5-2.5 0-5 1.5-5 4.5z" />
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="w-full h-3 bg-bgBase rounded-full overflow-hidden mt-3.5 border border-cardBorder/60">
+                <div class="h-full bg-charcoal rounded-full transition-all duration-500" style="width: ${progressPct}%"></div>
+              </div>
+            </div>
+
+            <!-- 2-Column Cards: お小遣い & 学食代（表面ミニ履歴は非表示） -->
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" onclick="openPurposeModal('お小遣い')" class="bg-white hover:bg-bgBase/70 active:scale-[0.99] transition-all rounded-[22px] border border-cardBorder py-4 px-3 flex flex-col items-center text-center shadow-card">
+                <div class="w-10 h-10 rounded-full bg-bgBase flex items-center justify-center mb-1.5 text-charcoal">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 11c0-3.3-3.1-6-7-6s-7 2.7-7 6c0 1.8.9 3.4 2.3 4.5L7 19h2.5l.5-2h4l.5 2H17l-.3-3.5c1.4-1.1 2.3-2.7 2.3-4.5z"/>
+                    <path d="M19 11h2v2h-2"/>
+                    <circle cx="15.5" cy="9.5" r="0.8" fill="currentColor"/>
+                  </svg>
+                </div>
+                <span class="text-[14px] font-bold text-charcoal">お小遣い</span>
+                <span class="text-[22px] font-extrabold text-charcoal tracking-tight mt-0.5">${formatYen(m.allowanceRemaining)}</span>
+                <span class="text-[11px] font-medium text-mutedText mt-1">残高・履歴</span>
+              </button>
+
+              <button type="button" onclick="openPurposeModal('学食代')" class="bg-white hover:bg-bgBase/70 active:scale-[0.99] transition-all rounded-[22px] border border-cardBorder py-4 px-3 flex flex-col items-center text-center shadow-card">
+                <div class="w-10 h-10 rounded-full bg-bgBase flex items-center justify-center mb-1.5 text-charcoal">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 12h16a8 8 0 01-16 0z"/>
+                    <path d="M9 19h6"/>
+                    <path d="M8 8V6"/>
+                    <path d="M12 8V5"/>
+                    <path d="M16 8V6"/>
+                  </svg>
+                </div>
+                <span class="text-[14px] font-bold text-charcoal">学食代</span>
+                <span class="text-[22px] font-extrabold text-charcoal tracking-tight mt-0.5">${formatYen(m.cafeteriaRemaining)}</span>
+                <span class="text-[11px] font-medium text-mutedText mt-1">残高・履歴</span>
+              </button>
+            </div>
+
+            <!-- 今月のお渡し Section -->
+            <div class="pt-1">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[14px] font-bold text-charcoal">今月のお渡し</span>
+                <button type="button" onclick="openHandoverModal()" class="text-[13px] font-medium text-charcoalSub underline hover:text-charcoal">
+                  編集
+                </button>
+              </div>
+              <div class="grid grid-cols-[1fr_1px_1fr] items-center py-1">
+                <div>
+                  <div class="text-[12px] text-charcoalSub">自分</div>
+                  <div class="text-[22px] font-extrabold text-charcoal tracking-tight mt-0.5">${formatYen(state.handoverSelf)}</div>
+                </div>
+                <div class="h-10 bg-cardBorder mx-3"></div>
+                <div>
+                  <div class="text-[12px] text-charcoalSub">家族・予備</div>
+                  <div class="text-[22px] font-extrabold text-charcoal tracking-tight mt-0.5">${formatYen(state.handoverFamily)}</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-mutedText mt-2">
+                配分した時点でお渡し済み。使い残しは管理しません。
+              </p>
+            </div>
+
+            <!-- Primary CTA Button: 支出を記録 -->
+            <button type="button" onclick="openExpenseSheet()" class="w-full bg-charcoal hover:bg-black active:scale-[0.99] transition-all text-white font-bold text-[16px] py-4 rounded-[18px] flex items-center justify-center gap-2.5 shadow-sm">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+              <span>支出を記録</span>
+            </button>
+
+            <!-- Secondary Action Buttons -->
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" onclick="triggerReceiptDemo('camera')" class="bg-white hover:bg-bgBase active:scale-[0.99] transition-all border border-cardBorder rounded-[16px] py-3 px-3 flex items-center justify-center gap-2 text-[13px] font-bold text-charcoal">
+                <svg class="w-4 h-4 text-charcoalSub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+                <span>レシート撮影</span>
+              </button>
+              <button type="button" onclick="triggerReceiptDemo('gallery')" class="bg-white hover:bg-bgBase active:scale-[0.99] transition-all border border-cardBorder rounded-[16px] py-3 px-3 flex items-center justify-center gap-2 text-[13px] font-bold text-charcoal">
+                <svg class="w-4 h-4 text-charcoalSub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <circle cx="8.5" cy="8.5" r="1.5"/>
+                  <polyline points="21 15 16 10 5 21"/>
+                </svg>
+                <span>画像から登録</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 5. EXPENSE SLIDE-UP SHEET (支出を記録 / 編集)
+     * =========================================================================
+     */
+    function openExpenseSheet(prefill = null, editingId = null) {
+      if (prefill) {
+        expenseDraft = {
+          editingId: editingId || null,
+          amount: prefill.amount !== undefined ? prefill.amount : '',
+          category: prefill.category || '食費',
+          paymentMethod: prefill.paymentMethod || '現金',
+          deductAsset: Boolean(prefill.deductAsset),
+          purpose: (prefill.purpose === 'お小遣い' || prefill.purpose === '学食代') ? prefill.purpose : null,
+          date: prefill.date || state.todayStr,
+          memo: prefill.memo || ''
+        };
+      } else {
+        expenseDraft = {
+          editingId: null,
+          amount: '',
+          category: '食費',
+          paymentMethod: '現金',
+          deductAsset: false,
+          purpose: null,
+          date: state.todayStr,
+          memo: ''
+        };
+      }
+      renderExpenseSheetModal();
+    }
+
+    function openEditExpenseModal(id) {
+      const target = state.expenses.find(e => e.id === id);
+      if (!target) return;
+      openExpenseSheet(target, target.id);
+    }
+
+    function renderExpenseSheetModal() {
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.remove('hidden');
+
+      const categories = ['食費', '日用品', '外食', '学食', '交通費', '趣味・娯楽', 'その他'];
+      const paymentMethods = ['現金', '交通系IC', 'PayPay', 'JCBカード', 'Oliveカード', 'キャンパスペイ'];
+      const purposes = ['お小遣い', '学食代'];
+      const isEditing = Boolean(expenseDraft.editingId);
+      const mappedAsset = getMappedAsset(expenseDraft.paymentMethod);
+      const assetName = mappedAsset ? mappedAsset.name : expenseDraft.paymentMethod;
+
+      let purposeHint = '選択は自由です（未選択のままでも記録可能・再タップで解除）';
+      if (expenseDraft.purpose === 'お小遣い') purposeHint = '「お小遣い」を選択中（再タップで解除）';
+      if (expenseDraft.purpose === '学食代') purposeHint = '「学食代」を選択中（再タップで解除）';
+
+      modalRoot.innerHTML = `
+        <div onclick="closeModal()" class="absolute inset-0"></div>
+        <div class="relative w-full max-w-[430px] max-h-[92vh] bg-white rounded-t-[30px] shadow-sheet flex flex-col animate-slide-up overflow-hidden z-10">
+
+          <!-- Sheet Header -->
+          <div class="pt-3 pb-2.5 px-5 border-b border-cardBorder/60 bg-white sticky top-0 z-10">
+            <div class="w-10 h-1 bg-cardBorder rounded-full mx-auto mb-3"></div>
+            <div class="flex items-center justify-between">
+              <h2 class="text-[19px] font-extrabold text-charcoal">${isEditing ? '支出を編集' : '支出を記録'}</h2>
+              <div class="flex items-center gap-2.5">
+                <span class="text-[12px] font-medium text-mutedText">${isEditing ? '変更を保存' : '入力して保存'}</span>
+                <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoalSub hover:text-charcoal">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Form Content -->
+          <div class="overflow-y-auto px-5 py-4 space-y-5">
+
+            <!-- 金額 -->
+            <div class="bg-bgBase/70 border border-cardBorder rounded-[20px] p-4 focus-within:border-charcoal transition-colors">
+              <label class="block text-[12px] font-bold text-charcoalSub mb-1">金額</label>
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-[28px] font-extrabold text-charcoal">¥</span>
+                <input
+                  id="exp-amount-input"
+                  type="number"
+                  inputmode="numeric"
+                  placeholder="0"
+                  value="${expenseDraft.amount}"
+                  oninput="expenseDraft.amount = this.value"
+                  class="w-full bg-transparent text-[32px] font-extrabold text-charcoal placeholder-mutedText/70 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <!-- カテゴリー -->
+            <div>
+              <label class="block text-[13px] font-bold text-charcoal mb-2">カテゴリー</label>
+              <div class="grid grid-cols-3 gap-2">
+                ${categories.map(cat => {
+                  const active = expenseDraft.category === cat;
+                  return `
+                    <button type="button" onclick="selectExpenseCategory('${cat}')" class="py-2.5 px-2 rounded-full text-[13px] font-bold border transition-all ${
+                      active
+                        ? 'bg-charcoal text-white border-charcoal shadow-sm'
+                        : 'bg-white text-charcoal border-cardBorder hover:bg-bgBase'
+                    }">
+                      ${cat}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 支払い方法 + 資産からも引く -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-[13px] font-bold text-charcoal">支払い方法</label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    ${expenseDraft.deductAsset ? 'checked' : ''}
+                    onchange="expenseDraft.deductAsset = this.checked"
+                    class="w-4 h-4 rounded border-cardBorder accent-charcoal cursor-pointer"
+                  />
+                  <span class="text-[12px] font-medium text-charcoalSub">資産(${assetName})からも引く</span>
+                </label>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${paymentMethods.map(pm => {
+                  const active = expenseDraft.paymentMethod === pm;
+                  return `
+                    <button type="button" onclick="selectExpensePayment('${pm}')" class="py-2 px-3.5 rounded-full text-[13px] font-bold border transition-all ${
+                      active
+                        ? 'bg-charcoal text-white border-charcoal shadow-sm'
+                        : 'bg-white text-charcoal border-cardBorder hover:bg-bgBase'
+                    }">
+                      ${pm}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 特定用途（任意選択・再タップ解除） -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-[13px] font-bold text-charcoal">特定用途</label>
+                ${expenseDraft.purpose ? `
+                  <button type="button" onclick="toggleExpensePurpose(null)" class="text-[11px] font-bold text-charcoalSub underline">
+                    選択解除
+                  </button>
+                ` : `
+                  <span class="text-[11px] text-mutedText">選択自由</span>
+                `}
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                ${purposes.map(purp => {
+                  const active = expenseDraft.purpose === purp;
+                  return `
+                    <button type="button" onclick="toggleExpensePurpose('${purp}')" class="py-2.5 px-3 rounded-full text-[13px] font-bold border transition-all ${
+                      active
+                        ? 'bg-softYellowDeep text-charcoal border-charcoal/80 shadow-sm'
+                        : 'bg-white text-charcoal border-cardBorder hover:bg-bgBase'
+                    }">
+                      ${purp}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <p class="text-[11px] font-medium text-charcoalSub mt-1.5">${purposeHint}</p>
+            </div>
+
+            <!-- 日付（横幅固定・ズレ防止） -->
+            <div class="w-full flex flex-col items-start">
+              <label class="block text-[13px] font-bold text-charcoal mb-2">日付</label>
+              <input
+                type="date"
+                value="${expenseDraft.date}"
+                onchange="expenseDraft.date = this.value"
+                class="w-[210px] max-w-full bg-white border border-cardBorder rounded-[16px] py-2.5 px-3.5 text-[14px] font-bold text-charcoal focus:outline-none focus:border-charcoal shrink-0"
+              />
+            </div>
+
+            <!-- メモ -->
+            <div class="w-full flex flex-col items-start">
+              <label class="block text-[13px] font-bold text-charcoal mb-2">メモ（任意）</label>
+              <input
+                type="text"
+                placeholder="例：学食で唐揚げ丼、コンビニなど"
+                value="${escapeHtml(expenseDraft.memo)}"
+                oninput="expenseDraft.memo = this.value"
+                class="w-full bg-white border border-cardBorder rounded-[16px] py-3 px-4 text-[14px] text-charcoal placeholder-mutedText focus:outline-none focus:border-charcoal"
+              />
+            </div>
+
+            <!-- Submit Button -->
+            <div class="pt-1 pb-4 space-y-2">
+              <button type="button" onclick="submitExpenseRecord()" class="w-full bg-charcoal hover:bg-black active:scale-[0.99] transition-all text-white font-bold text-[16px] py-4 rounded-[18px] shadow-sm">
+                ${isEditing ? '変更を保存する' : 'この内容で記録する'}
+              </button>
+              ${isEditing ? `
+                <button type="button" onclick="closeModal(); openDeleteConfirm('expense', '${expenseDraft.editingId}');" class="w-full bg-white border border-expenseRed/40 text-expenseRed font-bold text-[14px] py-3 rounded-[16px]">
+                  この支出を削除する
+                </button>
+              ` : ''}
+            </div>
+
+          </div>
+        </div>
+      `;
+
+      setTimeout(() => {
+        const inp = document.getElementById('exp-amount-input');
+        if (inp && !expenseDraft.amount) inp.focus();
+      }, 120);
+    }
+
+    function selectExpenseCategory(cat) {
+      expenseDraft.category = cat;
+      if (cat === '学食' && !expenseDraft.purpose) {
+        expenseDraft.purpose = '学食代';
+      }
+      renderExpenseSheetModal();
+    }
+
+    function selectExpensePayment(pm) {
+      expenseDraft.paymentMethod = pm;
+      renderExpenseSheetModal();
+    }
+
+    function toggleExpensePurpose(purp) {
+      if (purp === null) {
+        expenseDraft.purpose = null;
+      } else {
+        expenseDraft.purpose = (expenseDraft.purpose === purp) ? null : purp;
+      }
+      renderExpenseSheetModal();
+    }
+
+    function submitExpenseRecord() {
+      const amount = Math.floor(Number(expenseDraft.amount));
+      if (!amount || amount <= 0) {
+        showToast('金額を0より大きく入力してください');
+        return;
+      }
+      const dateStr = expenseDraft.date || state.todayStr;
+      const purposeVal = (expenseDraft.purpose === 'お小遣い' || expenseDraft.purpose === '学食代') ? expenseDraft.purpose : null;
+      const memoVal = expenseDraft.memo.trim() || `${expenseDraft.category} (${expenseDraft.paymentMethod})`;
+
+      if (expenseDraft.editingId) {
+        const idx = state.expenses.findIndex(e => e.id === expenseDraft.editingId);
+        if (idx !== -1) {
+          const prev = state.expenses[idx];
+          if (prev.deductAsset) {
+            const prevAsset = getMappedAsset(prev.paymentMethod);
+            if (prevAsset) prevAsset.balance += Number(prev.amount) || 0;
+          }
+
+          const updated = {
+            ...prev,
+            amount,
+            category: expenseDraft.category,
+            paymentMethod: expenseDraft.paymentMethod,
+            deductAsset: Boolean(expenseDraft.deductAsset),
+            purpose: purposeVal,
+            date: dateStr,
+            memo: memoVal
+          };
+          state.expenses[idx] = updated;
+
+          if (updated.deductAsset) {
+            const newAsset = getMappedAsset(updated.paymentMethod);
+            if (newAsset) {
+              newAsset.balance -= amount;
+            }
+          }
+
+          saveState();
+          closeModal();
+          render();
+          showToast('支出履歴を更新しました');
+          return;
+        }
+      }
+
+      const newExp = {
+        id: 'exp_' + Date.now(),
+        amount,
+        category: expenseDraft.category,
+        paymentMethod: expenseDraft.paymentMethod,
+        deductAsset: Boolean(expenseDraft.deductAsset),
+        purpose: purposeVal,
+        date: dateStr,
+        memo: memoVal,
+        createdAt: Date.now()
+      };
+
+      state.expenses.unshift(newExp);
+
+      if (newExp.deductAsset) {
+        const asset = getMappedAsset(newExp.paymentMethod);
+        if (asset) {
+          asset.balance -= amount;
+          state.assetLogs.unshift({
+            id: 'alog_' + Date.now(),
+            assetId: asset.id,
+            assetName: asset.name,
+            delta: -amount,
+            tag: newExp.category,
+            memo: `${newExp.memo}（${newExp.paymentMethod}払い）`,
+            date: dateStr,
+            createdAt: Date.now()
+          });
+        }
+      }
+
+      saveState();
+      closeModal();
+      render();
+      showToast(`${formatYen(amount)} の支出を記録しました`);
+    }
+
+    function triggerReceiptDemo(mode) {
+      const samples = [
+        { amount: 620, category: '学食', paymentMethod: 'キャンパスペイ', purpose: '学食代', memo: '学食・日替わりランチ' },
+        { amount: 940, category: '食費', paymentMethod: 'PayPay', purpose: null, memo: 'スーパー・パンと牛乳' },
+        { amount: 1380, category: '日用品', paymentMethod: '現金', purpose: null, memo: 'ドラッグストア・日用品' }
+      ];
+      const pick = samples[Math.floor(Math.random() * samples.length)];
+      showToast(mode === 'camera' ? 'レシートを読み取りました' : '画像から明細を反映しました');
+      openExpenseSheet({ ...pick, date: state.todayStr, deductAsset: false });
+    }
+
+    /**
+     * =========================================================================
+     * 6. HISTORY VIEW (支出履歴 / カレンダー履歴 / 収入履歴)
+     * =========================================================================
+     */
+    function renderHistoryView() {
+      return `
+        <div class="space-y-4 pb-2 animate-fade-in">
+          <!-- 3-Way Selector -->
+          <div class="bg-white p-1.5 rounded-[20px] border border-cardBorder shadow-card grid grid-cols-3 gap-1">
+            <button type="button" onclick="historySubTab='expense'; render();" class="py-2.5 px-2 rounded-[15px] text-[13px] font-bold transition-all ${
+              historySubTab === 'expense' ? 'bg-charcoal text-white shadow-sm' : 'text-charcoalSub hover:text-charcoal'
+            }">
+              支出履歴
+            </button>
+            <button type="button" onclick="historySubTab='calendar'; render();" class="py-2.5 px-2 rounded-[15px] text-[13px] font-bold transition-all ${
+              historySubTab === 'calendar' ? 'bg-softYellowDeep text-charcoal shadow-sm' : 'text-charcoalSub hover:text-charcoal'
+            }">
+              カレンダー履歴
+            </button>
+            <button type="button" onclick="historySubTab='income'; render();" class="py-2.5 px-2 rounded-[15px] text-[13px] font-bold transition-all ${
+              historySubTab === 'income' ? 'bg-charcoal text-white shadow-sm' : 'text-charcoalSub hover:text-charcoal'
+            }">
+              収入履歴
+            </button>
+          </div>
+
+          ${historySubTab === 'expense' ? renderExpenseHistorySection() : ''}
+          ${historySubTab === 'calendar' ? renderCalendarHistorySection() : ''}
+          ${historySubTab === 'income' ? renderIncomeHistorySection() : ''}
+        </div>
+      `;
+    }
+
+    function selectHistoryCategory(cat, barEl) {
+      if (barEl) {
+        expenseCategoryScrollLeft = barEl.scrollLeft;
+      }
+      expFilter.category = cat;
+      updateExpenseHistoryResults();
+      const bar = document.getElementById('history-category-bar');
+      if (bar) {
+        bar.querySelectorAll('button').forEach(btn => {
+          const isAct = btn.dataset.cat === cat;
+          btn.className = `shrink-0 px-3 py-1.5 rounded-full text-[12px] font-bold border transition-all ${
+            isAct ? 'bg-charcoal text-white border-charcoal' : 'bg-bgBase text-charcoalSub border-cardBorder hover:text-charcoal'
+          }`;
+        });
+        bar.scrollLeft = expenseCategoryScrollLeft;
+      }
+    }
+
+    function getFilteredExpenses() {
+      return state.expenses
+        .filter(e => {
+          if (expFilter.keyword.trim() !== '') {
+            const kw = expFilter.keyword.trim().toLowerCase();
+            const hitMemo = (e.memo || '').toLowerCase().includes(kw);
+            const hitCat = (e.category || '').toLowerCase().includes(kw);
+            const hitPay = (e.paymentMethod || '').toLowerCase().includes(kw);
+            const hitPurp = (e.purpose || '').toLowerCase().includes(kw);
+            const hitDate = (e.date || '').toLowerCase().includes(kw);
+            const hitAmt = String(e.amount).includes(kw);
+            if (!hitMemo && !hitCat && !hitPay && !hitPurp && !hitDate && !hitAmt) return false;
+          }
+          if (expFilter.category !== 'すべて') {
+            const hitFilter =
+              e.category === expFilter.category ||
+              e.paymentMethod === expFilter.category ||
+              e.purpose === expFilter.category;
+            if (!hitFilter) return false;
+          }
+          if (expFilter.periodPreset === 'thisMonth') {
+            if (!e.date.startsWith(state.currentYearMonth)) return false;
+          } else if (expFilter.periodPreset === 'custom') {
+            if (expFilter.startDate && e.date < expFilter.startDate) return false;
+            if (expFilter.endDate && e.date > expFilter.endDate) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    function renderExpenseListItemsHtml(list) {
+      if (list.length === 0) {
+        return `
+          <div class="bg-white rounded-[22px] p-8 border border-cardBorder text-center text-[13px] text-mutedText">
+            該当する支出履歴はありません
+          </div>
+        `;
+      }
+      return list.map(item => `
+        <div onclick="openEditExpenseModal('${item.id}')" class="bg-white hover:bg-bgBase/60 active:scale-[0.99] transition-all cursor-pointer rounded-[20px] p-4 border border-cardBorder shadow-card flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-charcoal text-white">${escapeHtml(item.category)}</span>
+              ${item.purpose ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-softYellow text-charcoal">${escapeHtml(item.purpose)}</span>` : ''}
+              <span class="text-[11px] font-medium text-charcoalSub">${escapeHtml(item.paymentMethod)}</span>
+            </div>
+            <div class="text-[14px] font-bold text-charcoal truncate">${escapeHtml(item.memo)}</div>
+            <div class="text-[11px] text-mutedText mt-0.5">${item.date}${item.deductAsset ? ' ・資産引落済' : ''}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-[17px] font-extrabold text-charcoal">-${formatYen(item.amount)}</span>
+            <button type="button" onclick="event.stopPropagation(); openDeleteConfirm('expense', '${item.id}');" title="削除" class="w-8 h-8 rounded-full bg-bgBase hover:bg-expenseRed/10 flex items-center justify-center text-charcoalSub hover:text-expenseRed transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateExpenseHistoryResults() {
+      const list = getFilteredExpenses();
+      const totalFiltered = list.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      const countEl = document.getElementById('exp-history-count');
+      const totalEl = document.getElementById('exp-history-total');
+      const listEl = document.getElementById('exp-history-list');
+      const clearBtn = document.getElementById('exp-search-clear');
+      if (countEl) countEl.textContent = `全支出履歴（${list.length}件・タップで編集）`;
+      if (totalEl) totalEl.textContent = `合計 ${formatYen(totalFiltered)}`;
+      if (listEl) listEl.innerHTML = renderExpenseListItemsHtml(list);
+      if (clearBtn) clearBtn.classList.toggle('hidden', !expFilter.keyword);
+    }
+
+    function handleExpenseSearchInput(val) {
+      expFilter.keyword = val;
+      updateExpenseHistoryResults();
+    }
+
+    function clearExpenseSearch() {
+      expFilter.keyword = '';
+      const inp = document.getElementById('exp-search-input');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      updateExpenseHistoryResults();
+    }
+
+    function renderExpenseHistorySection() {
+      const filterTags = [
+        'すべて', '食費', '日用品', '外食', '学食', '交通費', '趣味・娯楽', 'その他',
+        'お小遣い', '学食代', '現金', '交通系IC', 'PayPay', 'JCBカード', 'Oliveカード', 'キャンパスペイ'
+      ];
+      const list = getFilteredExpenses();
+      const totalFiltered = list.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+
+      return `
+        <!-- Search, Category Tags & Period Filter -->
+        <div class="bg-white rounded-[24px] p-4 border border-cardBorder shadow-card space-y-3.5">
+          <!-- Keyword Search -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-mutedText absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+              id="exp-search-input"
+              type="text"
+              placeholder="キーワード・メモ・支払い方法で検索"
+              value="${escapeHtml(expFilter.keyword)}"
+              oninput="handleExpenseSearchInput(this.value)"
+              class="w-full bg-bgBase border border-cardBorder rounded-full py-2.5 pl-10 pr-8 text-[13px] text-charcoal placeholder-mutedText focus:outline-none focus:border-charcoal"
+            />
+            <button id="exp-search-clear" type="button" onclick="clearExpenseSearch()" class="${expFilter.keyword ? '' : 'hidden'} absolute right-3 top-1/2 -translate-y-1/2 text-mutedText hover:text-charcoal text-xs font-bold">✕</button>
+          </div>
+
+          <!-- Horizontal Category / Tag Bar -->
+          <div>
+            <div class="text-[11px] font-bold text-charcoalSub mb-1.5">カテゴリー・タグ抽出</div>
+            <div id="history-category-bar" onscroll="expenseCategoryScrollLeft = this.scrollLeft;" class="flex gap-1.5 overflow-x-auto pb-1">
+              ${filterTags.map(cat => {
+                const active = expFilter.category === cat;
+                return `
+                  <button type="button" data-cat="${cat}" onclick="selectHistoryCategory('${cat}', this.parentElement);" class="shrink-0 px-3 py-1.5 rounded-full text-[12px] font-bold border transition-all ${
+                    active ? 'bg-charcoal text-white border-charcoal' : 'bg-bgBase text-charcoalSub border-cardBorder hover:text-charcoal'
+                  }">
+                    ${cat}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Period Filter -->
+          <div class="pt-1 border-t border-cardBorder/60">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-charcoalSub">期間抽出</span>
+              <div class="flex gap-1">
+                ${[
+                  { id: 'all', label: '全期間' },
+                  { id: 'thisMonth', label: '今月' },
+                  { id: 'custom', label: '期間指定' }
+                ].map(p => `
+                  <button type="button" onclick="expFilter.periodPreset='${p.id}'; render();" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
+                    expFilter.periodPreset === p.id ? 'bg-charcoal text-white' : 'bg-bgBase text-charcoalSub'
+                  }">
+                    ${p.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            ${expFilter.periodPreset === 'custom' ? `
+              <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 mt-2">
+                <input type="date" value="${expFilter.startDate}" onchange="expFilter.startDate=this.value; render();" class="bg-bgBase border border-cardBorder rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-charcoal" />
+                <span class="text-xs text-mutedText">〜</span>
+                <input type="date" value="${expFilter.endDate}" onchange="expFilter.endDate=this.value; render();" class="bg-bgBase border border-cardBorder rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-charcoal" />
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- Summary Row -->
+        <div class="flex items-center justify-between px-2">
+          <span id="exp-history-count" class="text-[12px] font-bold text-charcoalSub">全支出履歴（${list.length}件・タップで編集）</span>
+          <span id="exp-history-total" class="text-[14px] font-extrabold text-charcoal">合計 ${formatYen(totalFiltered)}</span>
+        </div>
+
+        <!-- Expense List -->
+        <div id="exp-history-list" class="space-y-2.5">
+          ${renderExpenseListItemsHtml(list)}
+        </div>
+      `;
+    }
+
+    function renderCalendarHistorySection() {
+      const ymPrefix = `${calYear}-${String(calMonth).padStart(2, '0')}`;
+      const mExps = state.expenses.filter(e => e.date.startsWith(ymPrefix));
+      const mIncs = state.incomes.filter(i => i.date.startsWith(ymPrefix));
+
+      const totalInc = getMonthTotalIncome(ymPrefix);
+      const totalExp = mExps.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const net = totalInc - totalExp;
+
+      const dailyMap = {};
+      mIncs.forEach(inc => {
+        if (!dailyMap[inc.date]) dailyMap[inc.date] = { inc: 0, exp: 0 };
+        dailyMap[inc.date].inc += Number(inc.amount) || 0;
+      });
+      state.shifts.forEach(sh => {
+        const info = getShiftPayoutInfo(sh);
+        if (!info.isScheduled && info.payoutYM === ymPrefix) {
+          if (!dailyMap[info.payoutDate]) dailyMap[info.payoutDate] = { inc: 0, exp: 0 };
+          dailyMap[info.payoutDate].inc += Number(sh.pay) || 0;
+        }
+      });
+      mExps.forEach(exp => {
+        if (!dailyMap[exp.date]) dailyMap[exp.date] = { inc: 0, exp: 0 };
+        dailyMap[exp.date].exp += Number(exp.amount) || 0;
+      });
+
+      const firstWeekday = new Date(calYear, calMonth - 1, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth, 0).getDate();
+      const prevMonthDays = new Date(calYear, calMonth - 1, 0).getDate();
+
+      const cells = [];
+      for (let i = firstWeekday - 1; i >= 0; i--) {
+        cells.push({ day: prevMonthDays - i, inMonth: false, dateStr: null });
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        cells.push({
+          day: d,
+          inMonth: true,
+          dateStr: `${ymPrefix}-${String(d).padStart(2, '0')}`
+        });
+      }
+      const totalSlots = cells.length <= 35 ? 35 : 42;
+      let nextDay = 1;
+      while (cells.length < totalSlots) {
+        cells.push({ day: nextDay++, inMonth: false, dateStr: null });
+      }
+
+      const selExps = state.expenses.filter(e => e.date === calSelectedDate);
+      const selIncs = state.incomes.filter(i => i.date === calSelectedDate);
+      const selShiftPayouts = state.shifts
+        .map(sh => ({ ...sh, ...getShiftPayoutInfo(sh) }))
+        .filter(sh => !sh.isScheduled && sh.payoutDate === calSelectedDate);
+
+      return `
+        <div class="bg-white rounded-[26px] p-4 border border-cardBorder shadow-card space-y-3.5">
+          <!-- Month Switcher -->
+          <div class="flex items-center justify-between px-1">
+            <button type="button" onclick="shiftCalendarMonth(-1)" class="w-9 h-9 rounded-full bg-bgBase hover:bg-softYellow/70 flex items-center justify-center text-charcoal font-bold">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+            </button>
+            <div class="text-[17px] font-extrabold text-charcoal">${calYear}年${calMonth}月</div>
+            <button type="button" onclick="shiftCalendarMonth(1)" class="w-9 h-9 rounded-full bg-bgBase hover:bg-softYellow/70 flex items-center justify-center text-charcoal font-bold">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Monthly Summary Strip -->
+          <div class="grid grid-cols-3 bg-bgBase/80 rounded-[18px] py-2.5 px-2 border border-cardBorder/70 text-center">
+            <div>
+              <div class="text-[11px] font-bold text-charcoalSub">収入</div>
+              <div class="text-[14px] font-extrabold text-incomeGreen mt-0.5">${formatYen(totalInc)}</div>
+            </div>
+            <div class="border-x border-cardBorder">
+              <div class="text-[11px] font-bold text-charcoalSub">支出</div>
+              <div class="text-[14px] font-extrabold text-expenseRed mt-0.5">${formatYen(totalExp)}</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-bold text-charcoalSub">合計</div>
+              <div class="text-[14px] font-extrabold ${net >= 0 ? 'text-charcoal' : 'text-expenseRed'} mt-0.5">${formatSignedYen(net)}</div>
+            </div>
+          </div>
+
+          <!-- Calendar Grid -->
+          <div class="rounded-[18px] border border-cardBorder overflow-hidden">
+            <div class="grid grid-cols-7 bg-bgBase border-b border-cardBorder text-center py-1.5 text-[11px] font-bold">
+              <span class="text-expenseRed">日</span>
+              <span class="text-charcoalSub">月</span>
+              <span class="text-charcoalSub">火</span>
+              <span class="text-charcoalSub">水</span>
+              <span class="text-charcoalSub">木</span>
+              <span class="text-charcoalSub">金</span>
+              <span class="text-blue-600">土</span>
+            </div>
+
+            <div class="grid grid-cols-7 bg-white">
+              ${cells.map((cell, idx) => {
+                if (!cell.inMonth) {
+                  return `<div class="min-h-[58px] p-1 border-b border-r border-cardBorder/50 bg-bgBase/40 text-[10px] text-mutedText/50">${cell.day}</div>`;
+                }
+                const dayTotals = dailyMap[cell.dateStr] || { inc: 0, exp: 0 };
+                const isSelected = cell.dateStr === calSelectedDate;
+                const isToday = cell.dateStr === state.todayStr;
+                const col = idx % 7;
+                const dayColor = col === 0 ? 'text-expenseRed' : (col === 6 ? 'text-blue-600' : 'text-charcoal');
+
+                return `
+                  <button type="button" onclick="calSelectedDate='${cell.dateStr}'; render();" class="min-h-[58px] p-1 border-b border-r border-cardBorder/60 flex flex-col justify-between text-left transition-colors ${
+                    isSelected ? 'bg-softYellow/75 ring-1 ring-inset ring-charcoal' : 'hover:bg-bgBase/60'
+                  }">
+                    <span class="text-[11px] font-bold leading-none ${isToday ? 'bg-charcoal text-white px-1.5 py-0.5 rounded-full inline-block w-fit' : dayColor}">
+                      ${cell.day}
+                    </span>
+                    <div class="w-full text-right space-y-0.5 leading-tight mt-1">
+                      ${dayTotals.inc > 0 ? `<div class="text-[9px] font-extrabold text-incomeGreen truncate">+${dayTotals.inc.toLocaleString()}</div>` : ''}
+                      ${dayTotals.exp > 0 ? `<div class="text-[9px] font-extrabold text-expenseRed truncate">-${dayTotals.exp.toLocaleString()}</div>` : ''}
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Day Details -->
+        <div class="bg-white rounded-[24px] p-4 border border-cardBorder shadow-card space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[14px] font-extrabold text-charcoal">${calSelectedDate} の明細</span>
+            <button type="button" onclick="openExpenseSheet({ date: '${calSelectedDate}' })" class="text-[12px] font-bold bg-charcoal text-white px-3 py-1 rounded-full">
+              + この日に記録
+            </button>
+          </div>
+
+          ${selIncs.length === 0 && selExps.length === 0 && selShiftPayouts.length === 0 ? `
+            <p class="text-[12px] text-mutedText py-3 text-center">この日の入出金明細はありません</p>
+          ` : `
+            <div class="space-y-2">
+              ${selShiftPayouts.map(sh => {
+                const wp = getWorkplace(sh.workplaceId);
+                return `
+                  <div class="flex items-center justify-between py-2 px-3 rounded-2xl bg-bgBase/70 border border-cardBorder/60">
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-softYellow text-charcoal">給与支給</span>
+                        <span class="text-[11px] text-charcoalSub">${escapeHtml(wp ? wp.name : 'アルバイト')}（${sh.date}勤務分）</span>
+                      </div>
+                      <div class="text-[13px] font-bold text-charcoal mt-0.5">${escapeHtml(sh.memo || 'シフト給料')}</div>
+                    </div>
+                    <span class="text-[15px] font-extrabold text-incomeGreen">+${formatYen(sh.pay)}</span>
+                  </div>
+                `;
+              }).join('')}
+              ${selIncs.map(inc => `
+                <div class="flex items-center justify-between py-2 px-3 rounded-2xl bg-bgBase/70 border border-cardBorder/60">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-softYellow text-charcoal">${escapeHtml(inc.category)}</span>
+                      <span class="text-[11px] text-charcoalSub">→ ${escapeHtml(inc.assetName)}</span>
+                    </div>
+                    <div class="text-[13px] font-bold text-charcoal mt-0.5">${escapeHtml(inc.memo)}</div>
+                  </div>
+                  <span class="text-[15px] font-extrabold text-incomeGreen">+${formatYen(inc.amount)}</span>
+                </div>
+              `).join('')}
+              ${selExps.map(exp => `
+                <div onclick="openEditExpenseModal('${exp.id}')" class="cursor-pointer flex items-center justify-between py-2 px-3 rounded-2xl bg-bgBase/70 border border-cardBorder/60">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-charcoal text-white">${escapeHtml(exp.category)}</span>
+                      <span class="text-[11px] text-charcoalSub">${escapeHtml(exp.paymentMethod)}</span>
+                    </div>
+                    <div class="text-[13px] font-bold text-charcoal mt-0.5">${escapeHtml(exp.memo)}</div>
+                  </div>
+                  <span class="text-[15px] font-extrabold text-expenseRed">-${formatYen(exp.amount)}</span>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function shiftCalendarMonth(delta) {
+      calMonth += delta;
+      if (calMonth > 12) {
+        calMonth = 1;
+        calYear += 1;
+      } else if (calMonth < 1) {
+        calMonth = 12;
+        calYear -= 1;
+      }
+      calSelectedDate = `${calYear}-${String(calMonth).padStart(2, '0')}-01`;
+      render();
+    }
+
+    /* 収入履歴（全資産の増減・収入・シフト履歴） */
+    function getFilteredAssetLogs() {
+      return state.assetLogs
+        .filter(log => {
+          if (incFilter.keyword.trim() !== '') {
+            const kw = incFilter.keyword.trim().toLowerCase();
+            const hitMemo = (log.memo || '').toLowerCase().includes(kw);
+            const hitAsset = (log.assetName || '').toLowerCase().includes(kw);
+            const hitTag = (log.tag || '').toLowerCase().includes(kw);
+            const hitDate = (log.date || '').toLowerCase().includes(kw);
+            const hitAmt = String(log.delta).includes(kw);
+            if (!hitMemo && !hitAsset && !hitTag && !hitDate && !hitAmt) return false;
+          }
+          if (incFilter.assetId !== 'all' && log.assetId !== incFilter.assetId) return false;
+          if (incFilter.periodPreset === 'thisMonth') {
+            if (!log.date.startsWith(state.currentYearMonth)) return false;
+          } else if (incFilter.periodPreset === 'custom') {
+            if (incFilter.startDate && log.date < incFilter.startDate) return false;
+            if (incFilter.endDate && log.date > incFilter.endDate) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    function renderAssetLogItemsHtml(logs) {
+      if (logs.length === 0) {
+        return `
+          <div class="bg-white rounded-[22px] p-8 border border-cardBorder text-center text-[13px] text-mutedText">
+            該当する履歴はありません
+          </div>
+        `;
+      }
+      return logs.map(log => {
+        const isPlus = Number(log.delta) >= 0;
+        return `
+          <div onclick="openEditAssetLogModal('${log.id}')" class="bg-white hover:bg-bgBase/60 active:scale-[0.99] transition-all cursor-pointer rounded-[20px] p-4 border border-cardBorder shadow-card flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-softYellow text-charcoal">${escapeHtml(log.tag || '増減')}</span>
+                <span class="text-[12px] font-bold text-charcoalSub">→ ${escapeHtml(log.assetName)}</span>
+              </div>
+              <div class="text-[14px] font-bold text-charcoal truncate">${escapeHtml(log.memo)}</div>
+              <div class="text-[11px] text-mutedText mt-0.5">${log.date}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[17px] font-extrabold ${isPlus ? 'text-incomeGreen' : 'text-expenseRed'}">${formatSignedYen(log.delta)}</span>
+              <button type="button" onclick="event.stopPropagation(); openDeleteConfirm('assetLog', '${log.id}');" title="削除" class="w-8 h-8 rounded-full bg-bgBase hover:bg-expenseRed/10 flex items-center justify-center text-charcoalSub hover:text-expenseRed transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleIncomeHistorySearchInput(val) {
+      incFilter.keyword = val;
+      const logs = getFilteredAssetLogs();
+      const countEl = document.getElementById('inc-history-count');
+      const listEl = document.getElementById('inc-history-list');
+      const clearBtn = document.getElementById('inc-search-clear');
+      if (countEl) countEl.textContent = `資産増減・収入履歴（${logs.length}件・タップで編集）`;
+      if (listEl) listEl.innerHTML = renderAssetLogItemsHtml(logs);
+      if (clearBtn) clearBtn.classList.toggle('hidden', !incFilter.keyword);
+    }
+
+    function clearIncomeHistorySearch() {
+      incFilter.keyword = '';
+      const inp = document.getElementById('inc-search-input');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      handleIncomeHistorySearchInput('');
+    }
+
+    function renderIncomeHistorySection() {
+      const logs = getFilteredAssetLogs();
+
+      return `
+        <div class="bg-white rounded-[24px] p-4 border border-cardBorder shadow-card space-y-3.5">
+          <!-- Search -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-mutedText absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+              id="inc-search-input"
+              type="text"
+              placeholder="資産名・用途・メモで検索..."
+              value="${escapeHtml(incFilter.keyword)}"
+              oninput="handleIncomeHistorySearchInput(this.value)"
+              class="w-full bg-bgBase border border-cardBorder rounded-full py-2.5 pl-10 pr-8 text-[13px] text-charcoal placeholder-mutedText focus:outline-none focus:border-charcoal"
+            />
+            <button id="inc-search-clear" type="button" onclick="clearIncomeHistorySearch()" class="${incFilter.keyword ? '' : 'hidden'} absolute right-3 top-1/2 -translate-y-1/2 text-mutedText hover:text-charcoal text-xs font-bold">✕</button>
+          </div>
+
+          <!-- Asset Filter -->
+          <div>
+            <div class="text-[11px] font-bold text-charcoalSub mb-1.5">対象資産</div>
+            <div class="flex gap-1.5 overflow-x-auto pb-1">
+              <button type="button" onclick="incFilter.assetId='all'; render();" class="shrink-0 px-3 py-1.5 rounded-full text-[12px] font-bold border transition-all ${
+                incFilter.assetId === 'all' ? 'bg-charcoal text-white border-charcoal' : 'bg-bgBase text-charcoalSub border-cardBorder'
+              }">
+                すべて
+              </button>
+              ${state.assets.map(a => `
+                <button type="button" onclick="incFilter.assetId='${a.id}'; render();" class="shrink-0 px-3 py-1.5 rounded-full text-[12px] font-bold border transition-all ${
+                  incFilter.assetId === a.id ? 'bg-charcoal text-white border-charcoal' : 'bg-bgBase text-charcoalSub border-cardBorder'
+                }">
+                  ${escapeHtml(a.name)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Period Filter -->
+          <div class="pt-1 border-t border-cardBorder/60">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-charcoalSub">期間絞り込み</span>
+              <div class="flex gap-1">
+                ${[
+                  { id: 'all', label: '全期間' },
+                  { id: 'thisMonth', label: '今月' },
+                  { id: 'custom', label: '期間指定' }
+                ].map(p => `
+                  <button type="button" onclick="incFilter.periodPreset='${p.id}'; render();" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
+                    incFilter.periodPreset === p.id ? 'bg-charcoal text-white' : 'bg-bgBase text-charcoalSub'
+                  }">
+                    ${p.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            ${incFilter.periodPreset === 'custom' ? `
+              <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 mt-2">
+                <input type="date" value="${incFilter.startDate}" onchange="incFilter.startDate=this.value; render();" class="bg-bgBase border border-cardBorder rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-charcoal" />
+                <span class="text-xs text-mutedText">〜</span>
+                <input type="date" value="${incFilter.endDate}" onchange="incFilter.endDate=this.value; render();" class="bg-bgBase border border-cardBorder rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-charcoal" />
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between px-2">
+          <span id="inc-history-count" class="text-[12px] font-bold text-charcoalSub">資産増減・収入履歴（${logs.length}件・タップで編集）</span>
+        </div>
+
+        <div id="inc-history-list" class="space-y-2.5">
+          ${renderAssetLogItemsHtml(logs)}
+        </div>
+      `;
+    }
+
+    function openDeleteConfirm(kind, id) {
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.remove('hidden');
+
+      let msg = 'この履歴を削除しますか？';
+      if (kind === 'expense') {
+        const exp = state.expenses.find(e => e.id === id);
+        if (exp) msg = `支出「${exp.memo}（${formatYen(exp.amount)}）」を削除しますか？`;
+      } else if (kind === 'assetLog') {
+        const log = state.assetLogs.find(l => l.id === id);
+        if (log) msg = `資産履歴「${log.memo}（${formatSignedYen(log.delta)}）」を削除しますか？`;
+      } else if (kind === 'shift') {
+        const sh = state.shifts.find(s => s.id === id);
+        const wp = sh ? getWorkplace(sh.workplaceId) : null;
+        if (sh) msg = `シフト「${wp ? wp.name : ''}（${sh.date}・${formatYen(sh.pay)}）」を削除しますか？`;
+      }
+
+      modalRoot.innerHTML = `
+        <div onclick="closeModal()" class="absolute inset-0"></div>
+        <div class="relative w-full max-w-[430px] bg-white rounded-t-[30px] shadow-sheet p-5 pb-8 space-y-4 animate-slide-up z-10">
+          <div class="text-[12px] font-bold text-expenseRed">削除の確認</div>
+          <h3 class="text-[17px] font-extrabold text-charcoal leading-snug">${escapeHtml(msg)}</h3>
+          <p class="text-[12px] text-charcoalSub">削除を選択すると記録から削除されます。</p>
+          <div class="grid grid-cols-2 gap-2.5 pt-2">
+            <button type="button" onclick="closeModal()" class="py-3.5 rounded-[18px] border border-cardBorder font-bold text-[14px] text-charcoal">
+              キャンセル
+            </button>
+            <button type="button" onclick="executeDelete('${kind}', '${id}');" class="py-3.5 rounded-[18px] bg-expenseRed text-white font-bold text-[14px]">
+              削除する
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function executeDelete(kind, id) {
+      if (kind === 'expense') {
+        const target = state.expenses.find(e => e.id === id);
+        if (target) {
+          if (target.deductAsset) {
+            const asset = getMappedAsset(target.paymentMethod);
+            if (asset) asset.balance += Number(target.amount) || 0;
+          }
+          state.expenses = state.expenses.filter(e => e.id !== id);
+          saveState();
+          showToast('支出履歴を削除しました');
+        }
+      } else if (kind === 'assetLog') {
+        const target = state.assetLogs.find(l => l.id === id);
+        if (target) {
+          const asset = state.assets.find(a => a.id === target.assetId);
+          if (asset) asset.balance -= Number(target.delta) || 0;
+          state.assetLogs = state.assetLogs.filter(l => l.id !== id);
+          saveState();
+          showToast('資産履歴を削除しました');
+        }
+      } else if (kind === 'shift') {
+        state.shifts = state.shifts.filter(s => s.id !== id);
+        saveState();
+        showToast('シフトを削除しました');
+      }
+      closeModal();
+      render();
+    }
+
+    function openEditAssetLogModal(id) {
+      const log = state.assetLogs.find(l => l.id === id);
+      if (!log) return;
+      editingAssetLogDraft = {
+        id: log.id,
+        assetId: log.assetId,
+        delta: String(log.delta),
+        tag: log.tag || '残高調整',
+        date: log.date,
+        memo: log.memo || ''
+      };
+      renderEditAssetLogModal();
+    }
+
+    function renderEditAssetLogModal() {
+      if (!editingAssetLogDraft) return;
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.remove('hidden');
+
+      modalRoot.innerHTML = `
+        <div onclick="closeModal()" class="absolute inset-0"></div>
+        <div class="relative w-full max-w-[430px] bg-white rounded-t-[30px] shadow-sheet p-5 pb-8 space-y-4 animate-slide-up z-10">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[18px] font-extrabold text-charcoal">資産増減履歴を編集</h3>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoalSub">✕</button>
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-bold text-charcoalSub mb-1">対象資産</label>
+            <select onchange="editingAssetLogDraft.assetId = this.value" class="w-full bg-white border border-cardBorder rounded-[16px] py-3 px-3 text-[13px] font-bold text-charcoal">
+              ${state.assets.map(a => `<option value="${a.id}" ${editingAssetLogDraft.assetId === a.id ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[12px] font-bold text-charcoalSub mb-1">増減額（＋ / −）</label>
+              <input type="number" inputmode="numeric" value="${editingAssetLogDraft.delta}" oninput="editingAssetLogDraft.delta = this.value" class="w-full border border-cardBorder rounded-[16px] py-2.5 px-3 text-[16px] font-extrabold text-charcoal" />
+            </div>
+            <div>
+              <label class="block text-[12px] font-bold text-charcoalSub mb-1">日付</label>
+              <input type="date" value="${editingAssetLogDraft.date}" onchange="editingAssetLogDraft.date = this.value" class="w-full border border-cardBorder rounded-[16px] py-2.5 px-3 text-[13px] font-bold text-charcoal" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-bold text-charcoalSub mb-1">メモ・用途</label>
+            <input type="text" value="${escapeHtml(editingAssetLogDraft.memo)}" oninput="editingAssetLogDraft.memo = this.value" class="w-full border border-cardBorder rounded-[16px] py-2.5 px-3.5 text-[14px] text-charcoal" />
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <button type="button" onclick="saveEditedAssetLog()" class="w-full bg-charcoal text-white font-bold py-3.5 rounded-[18px]">
+              変更を保存する
+            </button>
+            <button type="button" onclick="closeModal(); openDeleteConfirm('assetLog', '${editingAssetLogDraft.id}');" class="w-full bg-white border border-expenseRed/40 text-expenseRed font-bold py-3 rounded-[16px] text-[13px]">
+              この履歴を削除する
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveEditedAssetLog() {
+      const idx = state.assetLogs.findIndex(l => l.id === editingAssetLogDraft.id);
+      if (idx === -1) return;
+      const newDelta = Math.trunc(Number(editingAssetLogDraft.delta));
+      if (!newDelta) {
+        showToast('0以外の金額を入力してください');
+        return;
+      }
+
+      const oldLog = state.assetLogs[idx];
+      const oldAsset = state.assets.find(a => a.id === oldLog.assetId);
+      if (oldAsset) oldAsset.balance -= Number(oldLog.delta) || 0;
+
+      const nextAsset = state.assets.find(a => a.id === editingAssetLogDraft.assetId) || oldAsset;
+      if (nextAsset) {
+        nextAsset.balance += newDelta;
+      }
+
+      state.assetLogs[idx] = {
+        ...oldLog,
+        assetId: nextAsset ? nextAsset.id : oldLog.assetId,
+        assetName: nextAsset ? nextAsset.name : oldLog.assetName,
+        delta: newDelta,
+        date: editingAssetLogDraft.date || oldLog.date,
+        memo: editingAssetLogDraft.memo.trim() || oldLog.memo
+      };
+
+      saveState();
+      closeModal();
+      render();
+      showToast('資産増減履歴を更新しました');
+    }
+
+    /**
+     * =========================================================================
+     * 7. ASSETS VIEW (No "最新:" subtitle, Keyword Search, Asset Detail + "+")
+     * =========================================================================
+     */
+    function getAssetIcon(type) {
+      if (type === 'bank') {
+        return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 22 7 12 2"/><line x1="6" y1="10" x2="6" y2="17"/><line x1="10" y1="10" x2="10" y2="17"/><line x1="14" y1="10" x2="14" y2="17"/><line x1="18" y1="10" x2="18" y2="17"/><line x1="3" y1="20" x2="21" y2="20"/></svg>`;
+      }
+      if (type === 'cash') {
+        return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>`;
+      }
+      if (type === 'card') {
+        return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`;
+      }
+      if (type === 'campus') {
+        return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`;
+      }
+      return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`;
+    }
+
+    function getFilteredAssets() {
+      const kw = assetListSearch.trim().toLowerCase();
+      if (!kw) return state.assets;
+      return state.assets.filter(a => {
+        const hitName = (a.name || '').toLowerCase().includes(kw);
+        const hitBal = String(a.balance).includes(kw);
+        const hitLog = state.assetLogs.some(l =>
+          l.assetId === a.id &&
+          ((l.memo || '').toLowerCase().includes(kw) || (l.tag || '').toLowerCase().includes(kw))
+        );
+        return hitName || hitBal || hitLog;
+      });
+    }
+
+    function renderAssetCardsHtml(list) {
+      if (list.length === 0) {
+        return `
+          <div class="bg-bgBase/70 rounded-[20px] p-6 text-center text-[13px] text-mutedText">
+            該当する資産がありません
+          </div>
+        `;
+      }
+      return list.map(asset => `
+        <button type="button" onclick="openAssetDetail('${asset.id}')" class="w-full bg-white hover:bg-bgBase/70 active:scale-[0.99] transition-all rounded-[20px] border border-cardBorder px-4 py-3.5 flex items-center justify-between gap-3 text-left shadow-card">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-bgBase flex items-center justify-center text-charcoal shrink-0">
+              ${getAssetIcon(asset.type)}
+            </div>
+            <div class="min-w-0">
+              <div class="text-[15px] font-bold text-charcoal truncate">${escapeHtml(asset.name)}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-[17px] font-extrabold text-charcoal">${formatYen(asset.balance)}</span>
+            <svg class="w-4 h-4 text-mutedText" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function handleAssetListSearchInput(val) {
+      assetListSearch = val;
+      const list = getFilteredAssets();
+      const container = document.getElementById('asset-cards-container');
+      const clearBtn = document.getElementById('asset-list-search-clear');
+      if (container) container.innerHTML = renderAssetCardsHtml(list);
+      if (clearBtn) clearBtn.classList.toggle('hidden', !assetListSearch);
+    }
+
+    function clearAssetListSearch() {
+      assetListSearch = '';
+      const inp = document.getElementById('asset-list-search-input');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      handleAssetListSearchInput('');
+    }
+
+    function renderAssetsView() {
+      const m = getMetrics();
+      const filteredAssets = getFilteredAssets();
+
+      return `
+        <div class="space-y-4 pb-2 animate-fade-in">
+          <div class="bg-white rounded-[28px] p-5 border border-cardBorder shadow-card space-y-4">
+            <div>
+              <div class="text-[13px] font-bold text-charcoalSub">総資産残高</div>
+              <div class="text-[36px] leading-tight font-extrabold text-charcoal tracking-tight mt-0.5">
+                ${formatYen(m.totalAssets)}
+              </div>
+              <p class="text-[12px] text-mutedText mt-1">
+                各資産をタップすると入出金履歴・残高調整ができます
+              </p>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="relative">
+              <svg class="w-4 h-4 text-mutedText absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input
+                id="asset-list-search-input"
+                type="text"
+                placeholder="資産名や履歴メモで検索..."
+                value="${escapeHtml(assetListSearch)}"
+                oninput="handleAssetListSearchInput(this.value)"
+                class="w-full bg-bgBase border border-cardBorder rounded-full py-2.5 pl-10 pr-8 text-[13px] text-charcoal placeholder-mutedText focus:outline-none focus:border-charcoal"
+              />
+              <button id="asset-list-search-clear" type="button" onclick="clearAssetListSearch()" class="${assetListSearch ? '' : 'hidden'} absolute right-3 top-1/2 -translate-y-1/2 text-mutedText hover:text-charcoal text-xs font-bold">✕</button>
+            </div>
+
+            <!-- Asset Cards (No "最新:" subtitle) -->
+            <div id="asset-cards-container" class="space-y-2.5 pt-0.5">
+              ${renderAssetCardsHtml(filteredAssets)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openAssetDetail(assetId) {
+      selectedAssetId = assetId;
+      assetDetailSearch = '';
+      render();
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) mainEl.scrollTop = 0;
+    }
+
+    function buildAssetDetailLogsHtml(asset) {
+      const rawLogs = state.assetLogs
+        .filter(l => l.assetId === asset.id)
+        .filter(l => {
+          if (!assetDetailSearch.trim()) return true;
+          const kw = assetDetailSearch.trim().toLowerCase();
+          return (l.memo || '').toLowerCase().includes(kw) ||
+                 (l.tag || '').toLowerCase().includes(kw) ||
+                 (l.date || '').toLowerCase().includes(kw) ||
+                 String(l.delta).includes(kw);
+        })
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+
+      const chronological = state.assetLogs
+        .filter(l => l.assetId === asset.id)
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
+
+      const totalChronoDelta = chronological.reduce((s, item) => s + (Number(item.delta) || 0), 0);
+      let runningStart = (Number(asset.balance) || 0) - totalChronoDelta;
+      const balanceAfterMap = {};
+      chronological.forEach(item => {
+        runningStart += Number(item.delta) || 0;
+        balanceAfterMap[item.id] = runningStart;
+      });
+
+      const grouped = {};
+      rawLogs.forEach(log => {
+        const ymKey = (log.date || '2026-12').slice(0, 7).replace('-', '.');
+        if (!grouped[ymKey]) grouped[ymKey] = [];
+        grouped[ymKey].push(log);
+      });
+
+      const ymKeys = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+      if (ymKeys.length === 0) {
+        return `
+          <div class="bg-white rounded-[22px] p-8 border border-cardBorder text-center text-[13px] text-mutedText">
+            該当する増減履歴はありません
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-3">
+          ${ymKeys.map(ym => `
+            <div class="bg-white rounded-[22px] border border-cardBorder shadow-card overflow-hidden">
+              <div class="bg-bgBase px-4 py-2 border-b border-cardBorder text-[12px] font-extrabold text-charcoalSub">
+                ${ym}
+              </div>
+              <div class="divide-y divide-cardBorder/70">
+                ${grouped[ym].map(log => {
+                  const d = Number(log.delta) || 0;
+                  const isPlus = d >= 0;
+                  const shortDate = (log.date || '').replace(/^20/, '').replace(/-/g, '.');
+                  const afterBal = balanceAfterMap[log.id] !== undefined ? formatYen(balanceAfterMap[log.id]) : formatYen(asset.balance);
+                  return `
+                    <div onclick="openEditAssetLogModal('${log.id}')" class="cursor-pointer hover:bg-bgBase/50 px-4 py-3.5 flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <div class="text-[14px] font-bold text-charcoal truncate">${escapeHtml(log.memo)}</div>
+                        <div class="text-[12px] text-mutedText mt-0.5">${shortDate}${log.tag ? ' ・' + escapeHtml(log.tag) : ''}</div>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <div class="text-[16px] font-extrabold ${isPlus ? 'text-incomeGreen' : 'text-expenseRed'}">
+                          ${formatSignedYen(d)}
+                        </div>
+                        <div class="text-[11px] font-medium text-mutedText mt-0.5">
+                          残高 ${afterBal}
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function handleAssetDetailSearchInput(val) {
+      assetDetailSearch = val;
+      const asset = state.assets.find(a => a.id === selectedAssetId);
+      const container = document.getElementById('asset-detail-logs-container');
+      const clearBtn = document.getElementById('asset-detail-search-clear');
+      if (asset && container) {
+        container.innerHTML = buildAssetDetailLogsHtml(asset);
+      }
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !assetDetailSearch);
+      }
+    }
+
+    function clearAssetDetailSearch() {
+      assetDetailSearch = '';
+      const inp = document.getElementById('asset-detail-search-input');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      handleAssetDetailSearchInput('');
+    }
+
+    function renderAssetDetailView(assetId) {
+      const asset = state.assets.find(a => a.id === assetId);
+      if (!asset) return renderAssetsView();
+
+      return `
+        <div class="space-y-4 pb-2 animate-fade-in">
+          <!-- Top Summary Banner -->
+          <div class="bg-white rounded-[26px] border border-cardBorder shadow-card overflow-hidden">
+            <div class="bg-charcoal text-white px-4 py-3.5 flex items-center justify-between">
+              <button type="button" onclick="selectedAssetId = null; render();" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <polyline points="15 18 9 12 15 6"/>
+                </svg>
+              </button>
+              <span class="text-[15px] font-extrabold tracking-tight">${escapeHtml(asset.name)}</span>
+              <!-- "+" Button -->
+              <button type="button" onclick="openAssetAdjustModal('${asset.id}')" title="残高調整" class="w-8 h-8 rounded-full bg-softYellow hover:bg-softYellowDeep text-charcoal flex items-center justify-center font-extrabold shadow-sm">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                  <line x1="12" y1="5" x2="12" y2="19"/>
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="p-4 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-11 rounded-xl bg-softYellow border border-softYellowDeep flex items-center justify-center text-charcoal shrink-0">
+                  ${getAssetIcon(asset.type)}
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold text-charcoalSub">資産残高</div>
+                  <div class="text-[28px] font-extrabold text-charcoal tracking-tight leading-tight">${formatYen(asset.balance)}</div>
+                </div>
+              </div>
+              <button type="button" onclick="openAssetAdjustModal('${asset.id}')" class="px-3 py-2 rounded-full bg-bgBase hover:bg-softYellow/70 border border-cardBorder text-[12px] font-bold text-charcoal shrink-0">
+                残高調整
+              </button>
+            </div>
+          </div>
+
+          <!-- Search Bar ("期間・キーワード検索") -->
+          <div class="bg-white rounded-[20px] p-3 border border-cardBorder shadow-card">
+            <div class="relative">
+              <svg class="w-4 h-4 text-charcoalSub absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input
+                id="asset-detail-search-input"
+                type="text"
+                placeholder="期間・キーワード検索"
+                value="${escapeHtml(assetDetailSearch)}"
+                oninput="handleAssetDetailSearchInput(this.value)"
+                class="w-full bg-bgBase border border-cardBorder rounded-full py-2.5 pl-10 pr-8 text-[13px] font-medium text-charcoal placeholder-charcoalSub focus:outline-none focus:border-charcoal"
+              />
+              <button id="asset-detail-search-clear" type="button" onclick="clearAssetDetailSearch()" class="${assetDetailSearch ? '' : 'hidden'} absolute right-3 top-1/2 -translate-y-1/2 text-mutedText hover:text-charcoal text-xs font-bold">✕</button>
+            </div>
+          </div>
+
+          <!-- Grouped Monthly History List -->
+          <div id="asset-detail-logs-container">
+            ${buildAssetDetailLogsHtml(asset)}
+          </div>
+        </div>
+      `;
+    }
+
+    function openAssetAdjustModal(assetId) {
+      adjustDraft = {
+        assetId,
+        mode: 'plus',
+        amount: '',
+        note: ''
+      };
+      renderAssetAdjustModal();
+    }
+
+    function renderAssetAdjustModal() {
+      const asset = state.assets.find(a => a.id === adjustDraft.assetId);
+      if (!asset) return;
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.remove('hidden');
+
+      modalRoot.innerHTML = `
+        <div onclick="closeModal()" class="absolute inset-0"></div>
+        <div class="relative w-full max-w-[430px] bg-white rounded-t-[30px] shadow-sheet p-5 pb-8 space-y-5 animate-slide-up z-10">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-[12px] font-bold text-mutedText">資産残高の調整</div>
+              <h2 class="text-[22px] font-extrabold text-charcoal mt-0.5">${escapeHtml(asset.name)}</h2>
+            </div>
+            <button type="button" onclick="closeModal()" class="w-9 h-9 rounded-full bg-bgBase flex items-center justify-center text-charcoalSub hover:text-charcoal">✕</button>
+          </div>
+
+          <div class="bg-bgBase/70 border border-cardBorder rounded-[22px] p-4 text-center">
+            <div class="text-[12px] font-bold text-charcoalSub">現在の残高</div>
+            <div class="text-[32px] font-extrabold text-charcoal tracking-tight mt-1">${formatYen(asset.balance)}</div>
+          </div>
+
+          <div class="border border-cardBorder rounded-[24px] p-4 space-y-3.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="adjustDraft.mode='plus'; renderAssetAdjustModal();" class="py-3 px-3 rounded-full text-[13px] font-bold border transition-all ${
+                adjustDraft.mode === 'plus' ? 'bg-charcoal text-white border-charcoal' : 'bg-white text-charcoal border-cardBorder'
+              }">
+                + 増やす
+              </button>
+              <button type="button" onclick="adjustDraft.mode='minus'; renderAssetAdjustModal();" class="py-3 px-3 rounded-full text-[13px] font-bold border transition-all ${
+                adjustDraft.mode === 'minus' ? 'bg-charcoal text-white border-charcoal' : 'bg-white text-charcoal border-cardBorder'
+              }">
+                - 減らす
+              </button>
+            </div>
+
+            <input
+              type="number"
+              inputmode="numeric"
+              placeholder="金額（例：5000）"
+              value="${adjustDraft.amount}"
+              oninput="adjustDraft.amount = this.value"
+              class="w-full bg-white border border-cardBorder rounded-[16px] py-3.5 px-4 text-[15px] font-bold text-charcoal placeholder-mutedText focus:outline-none focus:border-charcoal"
+            />
+
+            <input
+              type="text"
+              placeholder="用途（例：ATM引き出し、チャージ、仕送り）"
+              value="${escapeHtml(adjustDraft.note)}"
+              oninput="adjustDraft.note = this.value"
+              class="w-full bg-white border border-cardBorder rounded-[16px] py-3.5 px-4 text-[14px] text-charcoal placeholder-mutedText focus:outline-none focus:border-charcoal"
+            />
+
+            <button type="button" onclick="submitAssetAdjust()" class="w-full bg-charcoal hover:bg-black active:scale-[0.99] transition-all text-white font-bold text-[15px] py-4 rounded-[18px]">
+              残高を更新
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitAssetAdjust() {
+      const asset = state.assets.find(a => a.id === adjustDraft.assetId);
+      const amt = Math.floor(Number(adjustDraft.amount));
+      if (!asset || !amt || amt <= 0) {
+        showToast('金額を正しく入力してください');
+        return;
+      }
+
+      const delta = adjustDraft.mode === 'plus' ? amt : -amt;
+      const noteText = adjustDraft.note.trim() || (adjustDraft.mode === 'plus' ? '残高増加調整' : '残高減少調整');
+
+      asset.balance += delta;
+
+      state.assetLogs.unshift({
+        id: 'alog_' + Date.now(),
+        assetId: asset.id,
+        assetName: asset.name,
+        delta,
+        tag: adjustDraft.mode === 'plus' ? '入金・調整' : '出金・調整',
+        memo: noteText,
+        date: state.todayStr,
+        createdAt: Date.now()
+      });
+
+      saveState();
+      closeModal();
+      render();
+      showToast(`${asset.name}の残高を更新しました`);
+    }
+
+    /**
+     * =========================================================================
+     * 8. INCOME VIEW (Salary, Shifts, Late-Night 25%, Transport & Workplaces)
+     * =========================================================================
+     */
+    function renderIncomeView() {
+      const selectedYM = `${incomeYear}-${String(incomeMonth).padStart(2, '0')}`;
+      const isCurrentMonth = selectedYM === state.currentYearMonth;
+
+      if (incomeViewMode === 'year') {
+        return renderIncomeYearView();
+      }
+
+      const summary = getMonthShiftSummary(selectedYM);
+      const manualIncomes = getMonthManualIncomes(selectedYM);
+      const manualIncomeTotal = manualIncomes.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+
+      const goal = Math.max(1, Number(state.monthlyIncomeGoal) || 50000);
+      const earnedRatio = Math.min(1, Math.max(0, summary.earnedPay / goal));
+      const expectedRatio = Math.min(1, Math.max(0, summary.expectedPay / goal));
+
+      const radius = 84;
+      const circumference = 2 * Math.PI * radius;
+      const earnedDash = circumference * earnedRatio;
+      const expectedDash = circumference * expectedRatio;
+
+      const shiftsWorkedInSelectedMonth = state.shifts
+        .filter(sh => (sh.date || '').startsWith(selectedYM))
+        .map(sh => ({ ...sh, ...getShiftPayoutInfo(sh) }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      return `
+        <div class="space-y-4 pb-2 animate-fade-in">
+          <!-- Top Bar -->
+          <div class="bg-white rounded-[26px] p-4 border border-cardBorder shadow-card space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" onclick="shiftIncomeYear(-1)" class="text-[11px] font-bold text-charcoalSub hover:text-charcoal bg-bgBase px-2.5 py-1.5 rounded-full flex items-center gap-1">
+                <span>← 1年前を見る</span>
+              </button>
+
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="shiftIncomeMonth(-1)" class="w-8 h-8 rounded-full bg-bgBase hover:bg-softYellow/70 flex items-center justify-center text-charcoal font-bold">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <span class="text-[17px] font-extrabold text-charcoal min-w-[96px] text-center">${incomeYear}年${incomeMonth}月</span>
+                <button type="button" onclick="shiftIncomeMonth(1)" class="w-8 h-8 rounded-full bg-bgBase hover:bg-softYellow/70 flex items-center justify-center text-charcoal font-bold">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+
+              <!-- Gear Icon Button for Workplace Settings -->
+              <button type="button" onclick="openWorkplaceSettingsModal()" title="勤務先設定" class="w-9 h-9 rounded-full bg-bgBase hover:bg-softYellow text-charcoal flex items-center justify-center border border-cardBorder transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3"/>
+                  <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- 月 / 年 Sub-tabs -->
+            <div class="grid grid-cols-2 bg-bgBase p-1 rounded-full border border-cardBorder">
+              <button type="button" onclick="incomeViewMode='month'; render();" class="py-1.5 rounded-full text-[13px] font-bold bg-charcoal text-white shadow-sm">
+                月
+              </button>
+              <button type="button" onclick="incomeViewMode='year'; render();" class="py-1.5 rounded-full text-[13px] font-bold text-charcoalSub hover:text-charcoal">
+                年
+              </button>
+            </div>
+
+            <!-- Monthly Goal Pill & Return to Current Month -->
+            <div class="flex items-center justify-between pt-0.5">
+              <button type="button" onclick="openIncomeGoalModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-bgBase hover:bg-softYellow/70 border border-cardBorder text-[12px] font-bold text-charcoal">
+                <span>月間目標 ${formatYen(goal)}</span>
+                <svg class="w-3.5 h-3.5 text-charcoalSub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                </svg>
+              </button>
+
+              ${!isCurrentMonth ? `
+                <button type="button" onclick="incomeYear=2026; incomeMonth=12; render();" class="text-[11px] font-bold text-charcoal bg-softYellow px-3 py-1.5 rounded-full border border-softYellowDeep">
+                  今月に戻る
+                </button>
+              ` : `
+                <span class="text-[11px] font-semibold text-mutedText">支給月ベース集計</span>
+              `}
+            </div>
+
+            <!-- Circular Dual-Arc Gauge -->
+            <div class="flex flex-col items-center py-2">
+              <div class="relative w-[204px] h-[204px] flex items-center justify-center">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 204 204">
+                  <circle cx="102" cy="102" r="${radius}" fill="none" stroke="#F1F0EC" stroke-width="14" />
+                  <circle
+                    cx="102" cy="102" r="${radius}"
+                    fill="none"
+                    stroke="#FDE896"
+                    stroke-width="14"
+                    stroke-linecap="round"
+                    stroke-dasharray="${expectedDash} ${circumference}"
+                  />
+                  <circle
+                    cx="102" cy="102" r="${radius}"
+                    fill="none"
+                    stroke="#1E1E1E"
+                    stroke-width="14"
+                    stroke-linecap="round"
+                    stroke-dasharray="${earnedDash} ${circumference}"
+                  />
+                </svg>
+
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+                  <div class="flex items-center gap-1.5 text-[11px] font-bold text-charcoalSub">
+                    <span class="w-2.5 h-2.5 rounded-full bg-charcoal inline-block"></span>
+                    <span>${summary.scheduledPay > 0 ? '今日までの給料' : '確定給料'}</span>
+                  </div>
+                  <div class="text-[28px] font-extrabold text-charcoal tracking-tight mt-0.5">
+                    ${formatYen(summary.earnedPay)}
+                  </div>
+                  ${summary.scheduledPay > 0 ? `
+                    <div class="mt-1 px-2 py-0.5 rounded-full bg-softYellow text-[10px] font-bold text-charcoal">
+                      予定分 +${formatYen(summary.scheduledPay)}
+                    </div>
+                  ` : `
+                    <div class="mt-1 text-[10px] font-semibold text-mutedText">
+                      予定分 ¥0
+                    </div>
+                  `}
+                </div>
+              </div>
+
+              <!-- Hours & Breakdown Strip -->
+              <div class="w-full grid grid-cols-3 gap-2 pt-2 border-t border-cardBorder/60 text-center">
+                <div>
+                  <div class="text-[11px] font-bold text-charcoalSub">勤務時間</div>
+                  <div class="text-[15px] font-extrabold text-charcoal mt-0.5">${formatHoursHM(summary.totalHours)}</div>
+                </div>
+                <div class="border-x border-cardBorder/70">
+                  <div class="text-[11px] font-bold text-charcoalSub flex items-center justify-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-softYellowDeep inline-block"></span>
+                    <span>予定分</span>
+                  </div>
+                  <div class="text-[15px] font-extrabold text-charcoal mt-0.5">${formatYen(summary.scheduledPay)}</div>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold text-charcoalSub">給料見込</div>
+                  <div class="text-[15px] font-extrabold text-charcoal mt-0.5">${formatYen(summary.expectedPay)}</div>
+                </div>
+              </div>
+
+              ${manualIncomeTotal > 0 ? `
+                <div class="w-full mt-2.5 px-3 py-2 rounded-2xl bg-bgBase/80 border border-cardBorder/70 flex items-center justify-between text-[12px]">
+                  <span class="font-bold text-charcoalSub">その他の収入（副業・臨時等）</span>
+                  <span class="font-extrabold text-incomeGreen">+${formatYen(manualIncomeTotal)}</span>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Shift & Income Entry Buttons -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="openShiftModal()" class="bg-charcoal hover:bg-black active:scale-[0.99] transition-all text-white font-bold text-[13px] py-3.5 px-3 rounded-[16px] flex items-center justify-center gap-1.5 shadow-sm">
+                <span class="text-[16px] leading-none">+</span>
+                <span>シフトを入力</span>
+              </button>
+              <button type="button" onclick="openExtraIncomeModal()" class="bg-white hover:bg-bgBase active:scale-[0.99] transition-all text-charcoal font-bold text-[13px] py-3.5 px-3 rounded-[16px] border border-cardBorder flex items-center justify-center gap-1.5">
+                <span class="text-[16px] leading-none">+</span>
+                <span>臨時・その他収入</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Workplace Breakdown Table -->
+          <div class="bg-white rounded-[26px] p-4 border border-cardBorder shadow-card space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[15px] font-extrabold text-charcoal">${incomeMonth}月支給分の勤務先別内訳</h3>
+              <button type="button" onclick="openWorkplaceSettingsModal()" class="text-[11px] font-bold text-charcoalSub underline">勤務先管理</button>
+            </div>
+
+            <div class="grid grid-cols-[1.2fr_0.9fr_1fr_1fr] text-[11px] font-bold text-mutedText pb-1.5 border-b border-cardBorder">
+              <span>勤務先</span>
+              <span class="text-right">勤務時間</span>
+              <span class="text-right">給料見込</span>
+              <span class="text-right">給料実績</span>
+            </div>
+
+            <div class="divide-y divide-cardBorder/70">
+              ${state.workplaces.map(wp => {
+                const wpShifts = summary.shifts.filter(s => s.workplaceId === wp.id);
+                const wpHours = wpShifts.reduce((a, b) => a + (Number(b.hours) || 0), 0);
+                const wpEarned = wpShifts.filter(s => !s.isScheduled).reduce((a, b) => a + (Number(b.pay) || 0), 0);
+                const wpScheduled = wpShifts.filter(s => s.isScheduled).reduce((a, b) => a + (Number(b.pay) || 0), 0);
+                const key = `${selectedYM}_${wp.id}`;
+                const hasOverride = state.confirmedPayoutOverrides && state.confirmedPayoutOverrides[key] !== undefined;
+                const actualVal = hasOverride ? Number(state.confirmedPayoutOverrides[key]) : wpEarned;
+                const expectedVal = actualVal + wpScheduled;
+
+                return `
+                  <div class="py-3 space-y-1">
+                    <div class="flex items-center justify-between">
+                      <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${wp.color || '#F9D857'}"></span>
+                        <span class="text-[14px] font-extrabold text-charcoal">${escapeHtml(wp.name)}</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-bgBase text-charcoalSub">
+                          ${wp.payoutCycle === 'nextMonth' ? '翌月' + wp.payoutDay + '日払' : '当月' + wp.payoutDay + '日払'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-[1.2fr_0.9fr_1fr_1fr] items-center pt-1 text-[13px]">
+                      <span class="text-[11px] text-mutedText">時給 ${formatYen(wp.hourlyWage)}${Number(wp.transportAllowance) > 0 ? ` / 交${formatYen(wp.transportAllowance)}` : ''}</span>
+                      <span class="text-right font-bold text-charcoal">${formatHoursHM(wpHours)}</span>
+                      <span class="text-right font-extrabold text-charcoal">${formatYen(expectedVal)}</span>
+                      <button type="button" onclick="openActualSalaryModal('${selectedYM}', '${wp.id}')" class="flex items-center justify-end gap-1 font-extrabold ${hasOverride || wpEarned > 0 ? 'text-incomeGreen' : 'text-mutedText'}">
+                        <span>${hasOverride || wpEarned > 0 ? formatYen(actualVal) : '未入力'}</span>
+                        <svg class="w-3.5 h-3.5 text-charcoalSub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                          <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Shifts Worked in Selected Month -->
+          <div class="bg-white rounded-[26px] p-4 border border-cardBorder shadow-card space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[15px] font-extrabold text-charcoal">${incomeMonth}月のシフト一覧（${shiftsWorkedInSelectedMonth.length}件）</h3>
+              <button type="button" onclick="openShiftModal()" class="text-[12px] font-bold bg-bgBase hover:bg-softYellow px-3 py-1 rounded-full text-charcoal">+ 追加</button>
+            </div>
+
+            ${shiftsWorkedInSelectedMonth.length === 0 ? `
+              <p class="text-[12px] text-mutedText text-center py-4">この月のシフト登録はありません</p>
+            ` : `
+              <div class="space-y-2">
+                ${shiftsWorkedInSelectedMonth.map(sh => {
+                  const wp = getWorkplace(sh.workplaceId);
+                  const hasNight = Number(sh.lateNightHours) > 0;
+                  const hasTrans = Number(sh.transportAllowance) > 0;
+                  return `
+                    <div onclick="openEditShiftModal('${sh.id}')" class="cursor-pointer hover:bg-bgBase/60 active:scale-[0.99] transition-all rounded-[18px] p-3.5 border border-cardBorder flex items-center justify-between gap-2.5">
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${wp ? wp.color : '#F9D857'}"></span>
+                          <span class="text-[13px] font-extrabold text-charcoal">${escapeHtml(wp ? wp.name : '勤務先')}</span>
+                          ${sh.isScheduled ? `
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-softYellow text-charcoal border border-softYellowDeep">予定分</span>
+                          ` : `
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-charcoal text-white">勤務済み</span>
+                          `}
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-bgBase text-charcoalSub">
+                            ${sh.cycle === 'nextMonth' ? `${formatYMJP(sh.payoutYM)}払い` : '当月払い'}
+                          </span>
+                          ${hasNight ? `
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-charcoal/10 text-charcoal">深夜25%対象</span>
+                          ` : ''}
+                          ${hasTrans ? `
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-bgBase text-charcoalSub">交通費+${formatYen(sh.transportAllowance)}</span>
+                          ` : ''}
+                        </div>
+                        <div class="text-[12px] font-bold text-charcoalSub">
+                          ${sh.date} ・ ${sh.startTime}〜${sh.endTime}（${formatHoursHM(sh.hours)}）
+                        </div>
+                        ${sh.memo ? `<div class="text-[11px] text-mutedText truncate mt-0.5">${escapeHtml(sh.memo)}</div>` : ''}
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-[16px] font-extrabold ${sh.isScheduled ? 'text-charcoalSub' : 'text-charcoal'}">${formatYen(sh.pay)}</span>
+                        <button type="button" onclick="event.stopPropagation(); openDeleteConfirm('shift', '${sh.id}');" class="w-7 h-7 rounded-full bg-bgBase hover:bg-expenseRed/10 flex items-center justify-center text-charcoalSub hover:text-expenseRed">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Extra Income List -->
+          ${manualIncomes.length > 0 ? `
+            <div class="bg-white rounded-[26px] p-4 border border-cardBorder shadow-card space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-[15px] font-extrabold text-charcoal">${incomeMonth}月の臨時・その他収入</h3>
+              </div>
+              <div class="space-y-2">
+                ${manualIncomes.map(inc => `
+                  <div class="rounded-[18px] p-3.5 border border-cardBorder flex items-center justify-between gap-2.5">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 mb-0.5">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-softYellow text-charcoal">${escapeHtml(inc.category)}</span>
+                        <span class="text-[11px] font-bold text-charcoalSub">→ ${escapeHtml(inc.assetName)}</span>
+                      </div>
+                      <div class="text-[13px] font-bold text-charcoal truncate">${escapeHtml(inc.memo)}</div>
+                      <div class="text-[11px] text-mutedText">${inc.date}</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="text-[16px] font-extrabold text-incomeGreen">+${formatYen(inc.amount)}</span>
+                      <button type="button" onclick="deleteIncomeRecord('${inc.id}')" class="w-7 h-7 rounded-full bg-bgBase hover:bg-expenseRed/10 flex items-center justify-center text-charcoalSub hover:text-expenseRed">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderIncomeYearView() {
+      const months = Array.from({ length: 12 }, (_, idx) => idx + 1);
+      const monthRows = months.map(m => {
+        const ym = `${incomeYear}-${String(m).padStart(2, '0')}`;
+        const shiftSum = getMonthShiftSummary(ym);
+        const manualSum = getMonthManualIncomes(ym).reduce((s, i) => s + (Number(i.amount) || 0), 0);
+        return {
+          month: m,
+          ym,
+          earned: shiftSum.earnedPay + manualSum,
+          scheduled: shiftSum.scheduledPay,
+          total: shiftSum.expectedPay + manualSum,
+          hours: shiftSum.totalHours
+        };
+      });
+
+      const annualEarned = monthRows.reduce((s, r) => s + r.earned, 0);
+      const annualScheduled = monthRows.reduce((s, r) => s + r.scheduled, 0);
+      const annualTotal = annualEarned + annualScheduled;
+      const maxBar = Math.max(1, ...monthRows.map(r => r.total), Number(state.monthlyIncomeGoal) || 50000);
+
+      return `
+        <div class="space-y-4 pb-2 animate-fade-in">
+          <div class="bg-white rounded-[26px] p-4 border border-cardBorder shadow-card space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="w-9"></div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="shiftIncomeYear(-1)" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoal font-bold">‹</button>
+                <span class="text-[17px] font-extrabold text-charcoal">${incomeYear}年</span>
+                <button type="button" onclick="shiftIncomeYear(1)" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoal font-bold">›</button>
+              </div>
+              <button type="button" onclick="openWorkplaceSettingsModal()" class="w-9 h-9 rounded-full bg-bgBase hover:bg-softYellow text-charcoal flex items-center justify-center border border-cardBorder">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <circle cx="12" cy="12" r="3"/>
+                  <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 bg-bgBase p-1 rounded-full border border-cardBorder">
+              <button type="button" onclick="incomeViewMode='month'; render();" class="py-1.5 rounded-full text-[13px] font-bold text-charcoalSub">
+                月
+              </button>
+              <button type="button" onclick="incomeViewMode='year'; render();" class="py-1.5 rounded-full text-[13px] font-bold bg-charcoal text-white shadow-sm">
+                年
+              </button>
+            </div>
+
+            <div class="bg-bgBase/80 rounded-[20px] p-4 border border-cardBorder text-center space-y-1">
+              <div class="text-[12px] font-bold text-charcoalSub">${incomeYear}年 年間収入見込</div>
+              <div class="text-[32px] font-extrabold text-charcoal tracking-tight">${formatYen(annualTotal)}</div>
+              <div class="text-[12px] font-semibold text-charcoalSub">
+                確定 ${formatYen(annualEarned)} ／ 予定分 ${formatYen(annualScheduled)}
+              </div>
+            </div>
+
+            <div class="space-y-2.5 pt-1">
+              ${monthRows.map(r => {
+                const earnedPct = Math.round((r.earned / maxBar) * 100);
+                const schedPct = Math.round((r.scheduled / maxBar) * 100);
+                return `
+                  <button type="button" onclick="incomeMonth=${r.month}; incomeViewMode='month'; render();" class="w-full text-left space-y-1 hover:bg-bgBase/50 p-1.5 rounded-xl transition-colors">
+                    <div class="flex items-center justify-between text-[12px]">
+                      <span class="font-bold text-charcoal">${r.month}月</span>
+                      <span class="font-extrabold text-charcoal">${formatYen(r.total)}</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-bgBase rounded-full overflow-hidden flex">
+                      <div class="h-full bg-charcoal" style="width: ${earnedPct}%"></div>
+                      <div class="h-full bg-softYellowDeep" style="width: ${schedPct}%"></div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function shiftIncomeMonth(delta) {
+      incomeMonth += delta;
+      if (incomeMonth > 12) {
+        incomeMonth = 1;
+        incomeYear += 1;
+      } else if (incomeMonth < 1) {
+        incomeMonth = 12;
+        incomeYear -= 1;
+      }
+      render();
+    }
+
+    function shiftIncomeYear(delta) {
+      incomeYear += delta;
+      render();
+    }
+
+    function openIncomeGoalModal() {
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.remove('hidden');
+
+      modalRoot.innerHTML = `
+        <div onclick="closeModal()" class="absolute inset-0"></div>
+        <div class="relative w-full max-w-[430px] bg-white rounded-t-[30px] shadow-sheet p-5 pb-8 space-y-4 animate-slide-up z-10">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[18px] font-extrabold text-charcoal">月間目標を設定</h3>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoalSub">✕</button>
+          </div>
+          <div>
+            <label class="block text-[12px] font-bold text-charcoalSub mb-1.5">月間目標金額（円）</label>
+            <input id="modal-income-goal-input" type="number" inputmode="numeric" value="${state.monthlyIncomeGoal}" class="w-full border border-cardBorder rounded-[16px] py-3 px-4 text-[22px] font-extrabold text-charcoal focus:outline-none focus:border-charcoal" />
+          </div>
+          <button type="button" onclick="saveIncomeGoalModal()" class="w-full bg-charcoal text-white font-bold py-3.5 rounded-[18px]">
+            目標金額を保存
+          </button>
+        </div>
+      `;
+    }
+
+    function saveIncomeGoalModal() {
+      const val = Math.max(1000, Math.floor(Number(document.getElementById('modal-income-goal-input').value || 50000)));
+      state.monthlyIncomeGoal = val;
+      saveState();
+      closeModal();
+      render();
+      showToast(`月間目標を ${formatYen(val)} に設定しました`);
+    }
+
+    /**
+     * =========================================================================
+     * 9. SHIFT INPUT & EDIT MODAL (+ シフトを入力) & LATE-NIGHT 25% CALCULATION
+     * =========================================================================
+     */
+    function calculateShiftBreakdown(draft, wp) {
+      const wage = wp ? (Number(wp.hourlyWage) || 0) : 1000;
+      const transport = wp ? (Number(wp.transportAllowance) || 0) : 0;
+
+      if (draft.inputMode === 'hours') {
+        const hours = Math.max(0, Number(draft.manualHours) || 0);
+        const basePay = Math.round(hours * wage);
+        return {
+          hours,
+          lateNightHours: 0,
+          basePay,
+          lateNightBonus: 0,
+          transportAllowance: transport,
+          totalPay: basePay + transport
+        };
+      }
+
+      const [sh, sm] = (draft.startTime || '09:00').split(':').map(Number);
+      const [eh, em] = (draft.endTime || '17:00').split(':').map(Number);
+      let startMins = (sh || 0) * 60 + (sm || 0);
+      let endMins = (eh || 0) * 60 + (em || 0);
+      if (endMins <= startMins) endMins += 24 * 60;
+
+      const totalSpanMins = Math.max(0, endMins - startMins);
+      const breakMins = Math.min(totalSpanMins, Math.max(0, Number(draft.breakMinutes) || 0));
+      const netMins = Math.max(0, totalSpanMins - breakMins);
+
+      // Late-night window: 22:00 - 05:00
+      function overlapRange(aStart, aEnd, bStart, bEnd) {
+        return Math.max(0, Math.min(aEnd, bEnd) - Math.max(aStart, bStart));
+      }
+      const rawLateMins =
+        overlapRange(startMins, endMins, 0, 300) +
+        overlapRange(startMins, endMins, 1320, 1740) +
+        overlapRange(startMins, endMins, 2760, 3180);
+
+      const lateRatio = totalSpanMins > 0 ? (rawLateMins / totalSpanMins) : 0;
+      const netLateMins = Math.max(0, Math.round(rawLateMins - breakMins * lateRatio));
+
+      const hours = Math.round((netMins / 60) * 100) / 100;
+      const lateNightHours = Math.round((netLateMins / 60) * 100) / 100;
+
+      const basePay = Math.round((netMins / 60) * wage);
+      const lateNightBonus = Math.round((netLateMins / 60) * wage * 0.25);
+
+      return {
+        hours,
+        lateNightHours,
+        basePay,
+        lateNightBonus,
+        transportAllowance: transport,
+        totalPay: basePay + lateNightBonus + transport
+      };
+    }
+
+    function openShiftModal() {
+      const defaultWp = state.workplaces[0];
+      const defaultDate = `${incomeYear}-${String(incomeMonth).padStart(2, '0')}-11`;
+      shiftDraft = {
+        editingId: null,
+        workplaceId: defaultWp ? defaultWp.id : '',
+        date: defaultDate,
+        inputMode: 'time',
+        startTime: '17:00',
+        endTime: '22:00',
+        breakMinutes: 0,
+        manualHours: '5',
+        memo: ''
+      };
+      renderShiftModal();
+    }
+
+    function openEditShiftModal(shiftId) {
+      const sh = state.shifts.find(s => s.id === shiftId);
+      if (!sh) return;
+      shiftDraft = {
+        editingId: sh.id,
+        workplaceId: sh.workplaceId,
+        date: sh.date,
+        inputMode: 'time',
+        startTime: sh.startTime || '17:00',
+        endTime: sh.endTime || '22:00',
+        breakMinutes: sh.breakMinutes || 0,
+        manualHours: String(sh.hours || 5),
+        memo: sh.memo || ''
+      };
+      renderShiftModal();
+    }
+
+    function renderShiftModal() {
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.remove('hidden');
+
+      const wp = getWorkplace(shiftDraft.workplaceId);
+      const wage = wp ? (Number(wp.hourlyWage) || 0) : 1000;
+      const calc = calculateShiftBreakdown(shiftDraft, wp);
+
+      const previewInfo = getShiftPayoutInfo({
+        workplaceId: shiftDraft.workplaceId,
+        date: shiftDraft.date
+      });
+
+      const isEditing = Boolean(shiftDraft.editingId);
+
+      modalRoot.innerHTML = `
+        <div onclick="closeModal()" class="absolute inset-0"></div>
+        <div class="relative w-full max-w-[430px] max-h-[92vh] bg-white rounded-t-[30px] shadow-sheet flex flex-col animate-slide-up overflow-hidden z-10">
+          <div class="pt-3 pb-2.5 px-5 border-b border-cardBorder/60 bg-white sticky top-0 z-10">
+            <div class="w-10 h-1 bg-cardBorder rounded-full mx-auto mb-3"></div>
+            <div class="flex items-center justify-between">
+              <h2 class="text-[19px] font-extrabold text-charcoal">${isEditing ? 'シフトを編集' : 'シフトを入力'}</h2>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoalSub">✕</button>
+            </div>
+          </div>
+
+          <div class="overflow-y-auto px-5 py-4 space-y-4">
+            <!-- Calculated Pay & Status Banner -->
+            <div class="bg-bgBase/80 border border-cardBorder rounded-[22px] p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[12px] font-bold text-charcoalSub">計算給料（時給 ${formatYen(wage)}）</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${previewInfo.isScheduled ? 'bg-softYellow text-charcoal border border-softYellowDeep' : 'bg-charcoal text-white'}">
+                  ${previewInfo.isScheduled ? '予定分（未勤務）' : '実績（勤務済み）'}
+                </span>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <span class="text-[30px] font-extrabold text-charcoal">${formatYen(calc.totalPay)}</span>
+                <span class="text-[13px] font-bold text-charcoalSub">勤務 ${formatHoursHM(calc.hours)}</span>
+              </div>
+
+              <!-- Breakdown Badges -->
+              <div class="flex flex-wrap gap-1.5 pt-0.5">
+                <span class="px-2 py-0.5 rounded-full bg-white border border-cardBorder text-[10px] font-bold text-charcoalSub">
+                  基本給 ${formatYen(calc.basePay)}
+                </span>
+                ${calc.lateNightBonus > 0 ? `
+                  <span class="px-2 py-0.5 rounded-full bg-softYellow border border-softYellowDeep text-[10px] font-extrabold text-charcoal">
+                    深夜手当25% (${formatHoursHM(calc.lateNightHours)}) +${formatYen(calc.lateNightBonus)}
+                  </span>
+                ` : ''}
+                ${calc.transportAllowance > 0 ? `
+                  <span class="px-2 py-0.5 rounded-full bg-white border border-cardBorder text-[10px] font-bold text-charcoal">
+                    交通費(勤務先設定) +${formatYen(calc.transportAllowance)}
+                  </span>
+                ` : ''}
+              </div>
+
+              <div class="text-[11px] font-bold text-charcoalSub pt-1 border-t border-cardBorder/70">
+                支給月反映先：<span class="text-charcoal">${formatYMJP(previewInfo.payoutYM)}の収入</span>（${previewInfo.cycle === 'nextMonth' ? '翌月払い' : '当月払い'}・${previewInfo.payoutDate}予定）
+              </div>
+            </div>
+
+            <!-- 勤務先選択 -->
+            <div>
+              <label class="block text-[12px] font-bold text-charcoal mb-1.5">勤務先</label>
+              <div class="flex flex-wrap gap-2">
+                ${state.workplaces.map(w => {
+                  const active = w.id === shiftDraft.workplaceId;
+                  return `
+                    <button type="button" onclick="shiftDraft.workplaceId='${w.id}'; renderShiftModal();" class="py-2 px-3.5 rounded-full text-[13px] font-bold border flex items-center gap-1.5 transition-all ${
+                      active ? 'bg-charcoal text-white border-charcoal' : 'bg-white text-charcoal border-cardBorder'
+                    }">
+                      <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${w.color}"></span>
+                      <span>${escapeHtml(w.name)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 日付 -->
+            <div class="w-full flex flex-col items-start">
+              <label class="block text-[12px] font-bold text-charcoal mb-1.5">勤務日（今日より先は自動で「予定分」になります）</label>
+              <input
+                type="date"
+                value="${shiftDraft.date}"
+                onchange="shiftDraft.date = this.value; renderShiftModal();"
+                class="w-[210px] max-w-full bg-white border border-cardBorder rounded-[16px] py-2.5 px-3.5 text-[14px] font-bold text-charcoal focus:outline-none focus:border-charcoal"
+              />
+            </div>
+
+            <!-- 勤務時間（開始・終了を均等2列・重なりなし・交通費項目なし） -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-[12px] font-bold text-charcoal">勤務時間（22:00〜05:00は深夜25%自動加算）</label>
+                <div class="flex gap-1 bg-bgBase p-0.5 rounded-full border border-cardBorder shrink-0">
+                  <button type="button" onclick="shiftDraft.inputMode='time'; renderShiftModal();" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${shiftDraft.inputMode === 'time' ? 'bg-charcoal text-white' : 'text-charcoalSub'}">
+                    開始〜終了
+                  </button>
+                  <button type="button" onclick="shiftDraft.inputMode='hours'; renderShiftModal();" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${shiftDraft.inputMode === 'hours' ? 'bg-charcoal text-white' : 'text-charcoalSub'}">
+                    時間数入力
+                  </button>
+                </div>
+              </div>
+
+              ${shiftDraft.inputMode === 'time' ? `
+                <div class="space-y-2.5">
+                  <div class="grid grid-cols-2 gap-2.5 w-full">
+                    <div class="min-w-0">
+                      <span class="block text-[11px] font-bold text-charcoalSub mb-1">開始</span>
+                      <input
+                        type="time"
+                        value="${shiftDraft.startTime}"
+                        onchange="shiftDraft.startTime=this.value; renderShiftModal();"
+                        class="w-full min-w-0 box-border bg-white border border-cardBorder rounded-[14px] py-2.5 px-3 text-[14px] font-bold text-charcoal focus:outline-none focus:border-charcoal"
+                      />
+                    </div>
+                    <div class="min-w-0">
+                      <span class="block text-[11px] font-bold text-charcoalSub mb-1">終了</span>
+                      <input
+                        type="time"
+                        value="${shiftDraft.endTime}"
+                        onchange="shiftDraft.endTime=this.value; renderShiftModal();"
+                        class="w-full min-w-0 box-border bg-white border border-cardBorder rounded-[14px] py-2.5 px-3 text-[14px] font-bold text-charcoal focus:outline-none focus:border-charcoal"
+                      />
+                    </div>
+                  </div>
+                  <div class="w-full">
+                    <span class="block text-[11px] font-bold text-charcoalSub mb-1">休憩時間（分）</span>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      value="${shiftDraft.breakMinutes}"
+                      oninput="shiftDraft.breakMinutes=this.value; renderShiftModal();"
+                      class="w-full box-border bg-white border border-cardBorder rounded-[14px] py-2.5 px-3.5 text-[14px] font-bold text-charcoal focus:outline-none focus:border-charcoal"
+                    />
+                  </div>
+                </div>
+              ` : `
+                <div>
+                  <input type="number" step="0.25" inputmode="decimal" placeholder="例：5.5" value="${shiftDraft.manualHours}" oninput="shiftDraft.manualHours=this.value; renderShiftModal();" class="w-full bg-white border border-cardBorder rounded-[14px] py-2.5 px-3.5 text-[15px] font-bold text-charcoal" />
+                </div>
+              `}
+            </div>
+
+            <!-- メモのみ（シフト入力から交通費欄を削除） -->
+            <div>
+              <label class="block text-[12px] font-bold text-charcoal mb-1.5">メモ（任意）</label>
+              <input type="text" placeholder="例：ディナーシフト" value="${escapeHtml(shiftDraft.memo)}" oninput="shiftDraft.memo=this.value" class="w-full box-border bg-white border border-cardBorder rounded-[14px] py-2.5 px-3.5 text-[13px] text-charcoal focus:outline-none focus:border-charcoal" />
+            </div>
+
+            <div class="pt-1 pb-4 space-y-2">
+              <button type="button" onclick="submitShiftRecord()" class="w-full bg-charcoal hover:bg-black text-white font-bold text-[15px] py-4 rounded-[18px] shadow-sm">
+                ${isEditing ? 'シフトを更新する' : 'このシフトを登録する'}
+              </button>
+              ${isEditing ? `
+                <button type="button" onclick="closeModal(); openDeleteConfirm('shift', '${shiftDraft.editingId}');" class="w-full bg-white border border-expenseRed/40 text-expenseRed font-bold text-[13px] py-3 rounded-[16px]">
+                  このシフトを削除する
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitShiftRecord() {
+      const wp = getWorkplace(shiftDraft.workplaceId);
+      if (!wp) {
+        showToast('勤務先を選択してください');
+        return;
+      }
+      const calc = calculateShiftBreakdown(shiftDraft, wp);
+      if (calc.hours <= 0) {
+        showToast('勤務時間を正しく入力してください');
+        return;
+      }
+      const wage = Number(wp.hourlyWage) || 0;
+      const dateStr = shiftDraft.date || state.todayStr;
+
+      const shiftObj = {
+        id: shiftDraft.editingId || ('sh_' + Date.now()),
+        workplaceId: wp.id,
+        date: dateStr,
+        startTime: shiftDraft.startTime || '09:00',
+        endTime: shiftDraft.endTime || '17:00',
+        breakMinutes: Number(shiftDraft.breakMinutes) || 0,
+        hours: calc.hours,
+        lateNightHours: calc.lateNightHours,
+        hourlyWage: wage,
+        transportAllowance: calc.transportAllowance,
+        pay: calc.totalPay,
+        memo: shiftDraft.memo.trim(),
+        createdAt: Date.now()
+      };
+
+      if (shiftDraft.editingId) {
+        const idx = state.shifts.findIndex(s => s.id === shiftDraft.editingId);
+        if (idx !== -1) state.shifts[idx] = shiftObj;
+      } else {
+        state.shifts.unshift(shiftObj);
+      }
+
+      const info = getShiftPayoutInfo(shiftObj);
+      saveState();
+      closeModal();
+      render();
+      showToast(`${wp.name}（${info.isScheduled ? '予定分' : '勤務済み'}）を${formatYMJP(info.payoutYM)}収入に登録しました`);
+    }
+
+    /**
+     * =========================================================================
+     * 10. EXTRA NON-SHIFT INCOME MODAL & ACTUAL SALARY MODAL
+     * =========================================================================
+     */
+    function openExtraIncomeModal() {
+      extraIncomeDraft = {
+        amount: '',
+        category: '副業',
+        assetId: state.assets[0] ? state.assets[0].id : 'juroku',
+        date: `${incomeYear}-${String(incomeMonth).padStart(2, '0')}-11`,
+        memo: ''
+      };
+      renderExtraIncomeModal();
+    }
+
+    function renderExtraIncomeModal() {
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.remove('hidden');
+
+      const incCategories = ['副業', '仕送り', 'お小遣い', '臨時収入', 'アルバイト', 'その他'];
+
+      modalRoot.innerHTML = `
+        <div onclick="closeModal()" class="absolute inset-0"></div>
+        <div class="relative w-full max-w-[430px] max-h-[90vh] overflow-y-auto bg-white rounded-t-[30px] shadow-sheet p-5 pb-8 space-y-4 animate-slide-up z-10">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[18px] font-extrabold text-charcoal">臨時・その他収入を追加</h3>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoalSub">✕</button>
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-bold text-charcoalSub mb-1">金額</label>
+            <div class="flex items-baseline gap-1.5 border border-cardBorder rounded-[16px] px-4 py-3 bg-white">
+              <span class="text-[22px] font-extrabold text-charcoal">¥</span>
+              <input type="number" inputmode="numeric" placeholder="0" value="${extraIncomeDraft.amount}" oninput="extraIncomeDraft.amount=this.value" class="w-full min-w-0 text-[24px] font-extrabold text-charcoal focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 w-full">
+            <div class="min-w-0">
+              <label class="block text-[12px] font-bold text-charcoalSub mb-1">カテゴリー</label>
+              <select onchange="extraIncomeDraft.category=this.value" class="w-full min-w-0 box-border bg-white border border-cardBorder rounded-[16px] py-3 px-3 text-[13px] font-bold text-charcoal">
+                ${incCategories.map(c => `<option value="${c}" ${extraIncomeDraft.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+            <div class="min-w-0">
+              <label class="block text-[12px] font-bold text-charcoalSub mb-1">入金先（資産連動）</label>
+              <select onchange="extraIncomeDraft.assetId=this.value" class="w-full min-w-0 box-border bg-white border border-cardBorder rounded-[16px] py-3 px-3 text-[13px] font-bold text-charcoal">
+                ${state.assets.map(a => `<option value="${a.id}" ${extraIncomeDraft.assetId === a.id ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- 日付とメモを縦配置（重なり防止） -->
+          <div class="space-y-3 w-full">
+            <div class="w-full flex flex-col items-start">
+              <label class="block text-[12px] font-bold text-charcoalSub mb-1">日付</label>
+              <input type="date" value="${extraIncomeDraft.date}" onchange="extraIncomeDraft.date=this.value" class="w-[210px] max-w-full box-border bg-white border border-cardBorder rounded-[16px] py-2.5 px-3.5 text-[13px] font-bold text-charcoal focus:outline-none focus:border-charcoal" />
+            </div>
+            <div class="w-full">
+              <label class="block text-[12px] font-bold text-charcoalSub mb-1">メモ</label>
+              <input type="text" placeholder="例：デザイン案件" value="${escapeHtml(extraIncomeDraft.memo)}" oninput="extraIncomeDraft.memo=this.value" class="w-full box-border bg-white border border-cardBorder rounded-[16px] py-2.5 px-3.5 text-[13px] text-charcoal focus:outline-none focus:border-charcoal" />
+            </div>
+          </div>
+
+          <button type="button" onclick="submitExtraIncomeRecord()" class="w-full bg-charcoal text-white font-bold py-3.5 rounded-[18px]">
+            収入を追加する
+          </button>
+        </div>
+      `;
+    }
+
+    function submitExtraIncomeRecord() {
+      const amt = Math.floor(Number(extraIncomeDraft.amount));
+      if (!amt || amt <= 0) {
+        showToast('金額を入力してください');
+        return;
+      }
+      const asset = state.assets.find(a => a.id === extraIncomeDraft.assetId) || state.assets[0];
+      const dateVal = extraIncomeDraft.date || state.todayStr;
+      const memoVal = extraIncomeDraft.memo.trim() || `${extraIncomeDraft.category}入金`;
+
+      state.incomes.unshift({
+        id: 'inc_' + Date.now(),
+        amount: amt,
+        category: extraIncomeDraft.category,
+        assetId: asset.id,
+        assetName: asset.name,
+        date: dateVal,
+        memo: memoVal,
+        createdAt: Date.now()
+      });
+
+      asset.balance += amt;
+
+      state.assetLogs.unshift({
+        id: 'alog_' + Date.now(),
+        assetId: asset.id,
+        assetName: asset.name,
+        delta: amt,
+        tag: extraIncomeDraft.category,
+        memo: memoVal,
+        date: dateVal,
+        createdAt: Date.now()
+      });
+
+      saveState();
+      closeModal();
+      render();
+      showToast(`${asset.name}に ${formatYen(amt)} を追加しました`);
+    }
+
+    function deleteIncomeRecord(id) {
+      const target = state.incomes.find(i => i.id === id);
+      if (!target) return;
+      const asset = state.assets.find(a => a.id === target.assetId);
+      if (asset) asset.balance -= Number(target.amount) || 0;
+      state.incomes = state.incomes.filter(i => i.id !== id);
+      saveState();
+      render();
+      showToast('収入記録を削除しました');
+    }
+
+    function openActualSalaryModal(ym, wpId) {
+      const wp = getWorkplace(wpId);
+      if (!wp) return;
+      const key = `${ym}_${wp.id}`;
+      const summary = getMonthShiftSummary(ym);
+      const autoEarned = summary.shifts
+        .filter(s => s.workplaceId === wp.id && !s.isScheduled)
+        .reduce((a, b) => a + (Number(b.pay) || 0), 0);
+      const currentVal = state.confirmedPayoutOverrides[key] !== undefined
+        ? state.confirmedPayoutOverrides[key]
+        : autoEarned;
+
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.remove('hidden');
+
+      modalRoot.innerHTML = `
+        <div onclick="closeModal()" class="absolute inset-0"></div>
+        <div class="relative w-full max-w-[430px] bg-white rounded-t-[30px] shadow-sheet p-5 pb-8 space-y-4 animate-slide-up z-10">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-bold text-mutedText">${formatYMJP(ym)}支給分・給料実績</div>
+              <h3 class="text-[19px] font-extrabold text-charcoal">${escapeHtml(wp.name)}</h3>
+            </div>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoalSub">✕</button>
+          </div>
+
+          <div class="bg-bgBase/80 rounded-[18px] p-3.5 border border-cardBorder text-[12px] text-charcoalSub">
+            シフト自動計算額（勤務済み分）：<strong class="text-charcoal">${formatYen(autoEarned)}</strong>
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-bold text-charcoal mb-1.5">確定給料実績（円）</label>
+            <input id="actual-salary-input" type="number" inputmode="numeric" value="${currentVal}" class="w-full border border-cardBorder rounded-[16px] py-3 px-4 text-[22px] font-extrabold text-charcoal" />
+          </div>
+
+          <label class="flex items-center gap-2 text-[12px] font-bold text-charcoalSub cursor-pointer">
+            <input id="actual-salary-deposit-check" type="checkbox" class="w-4 h-4 accent-charcoal" />
+            <span>入金先資産（${escapeHtml((state.assets.find(a => a.id === wp.assetId) || state.assets[0]).name)}）へ残高反映する</span>
+          </label>
+
+          <div class="space-y-2 pt-1">
+            <button type="button" onclick="saveActualSalary('${ym}', '${wp.id}')" class="w-full bg-charcoal text-white font-bold py-3.5 rounded-[18px]">
+              給料実績を確定する
+            </button>
+            <button type="button" onclick="resetActualSalary('${ym}', '${wp.id}')" class="w-full bg-white border border-cardBorder text-charcoalSub font-bold py-2.5 rounded-[16px] text-[12px]">
+              シフト自動計算に戻す
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveActualSalary(ym, wpId) {
+      const wp = getWorkplace(wpId);
+      const val = Math.max(0, Math.floor(Number(document.getElementById('actual-salary-input').value || 0)));
+      const deposit = document.getElementById('actual-salary-deposit-check').checked;
+      const key = `${ym}_${wpId}`;
+      state.confirmedPayoutOverrides[key] = val;
+
+      if (deposit && wp && val > 0) {
+        const asset = state.assets.find(a => a.id === wp.assetId) || state.assets[0];
+        if (asset) {
+          asset.balance += val;
+          state.assetLogs.unshift({
+            id: 'alog_' + Date.now(),
+            assetId: asset.id,
+            assetName: asset.name,
+            delta: val,
+            tag: '給料実績',
+            memo: `${wp.name}（${formatYMJP(ym)}支給分）`,
+            date: state.todayStr,
+            createdAt: Date.now()
+          });
+        }
+      }
+
+      saveState();
+      closeModal();
+      render();
+      showToast('給料実績を保存しました');
+    }
+
+    function resetActualSalary(ym, wpId) {
+      delete state.confirmedPayoutOverrides[`${ym}_${wpId}`];
+      saveState();
+      closeModal();
+      render();
+      showToast('シフト自動計算に戻しました');
+    }
+
+    /**
+     * =========================================================================
+     * 11. WORKPLACE SETTINGS MODAL (Multiple Workplaces, Payout Cycle, Transport)
+     * =========================================================================
+     */
+    function openWorkplaceSettingsModal() {
+      workplaceEditDraft = null;
+      renderWorkplaceSettingsModal();
+    }
+
+    function startEditWorkplace(wpId) {
+      if (wpId === 'new') {
+        workplaceEditDraft = {
+          id: null,
+          name: '',
+          color: '#F9D857',
+          colorName: 'イエロー',
+          genre: '飲食店・カフェ・販売',
+          location: '岐阜県各務原市',
+          closingDay: '月末',
+          payoutCycle: 'nextMonth',
+          payoutDay: 15,
+          assetId: state.assets[0] ? state.assets[0].id : 'juroku',
+          hourlyWage: 1200,
+          transportAllowance: 0
+        };
+      } else {
+        const wp = getWorkplace(wpId);
+        if (!wp) return;
+        workplaceEditDraft = JSON.parse(JSON.stringify(wp));
+      }
+      renderWorkplaceSettingsModal();
+    }
+
+    function renderWorkplaceSettingsModal() {
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.remove('hidden');
+
+      if (!workplaceEditDraft) {
+        modalRoot.innerHTML = `
+          <div onclick="closeModal()" class="absolute inset-0"></div>
+          <div class="relative w-full max-w-[430px] max-h-[88vh] bg-bgBase rounded-t-[30px] shadow-sheet flex flex-col animate-slide-up overflow-hidden z-10">
+            <div class="bg-white px-5 py-4 border-b border-cardBorder flex items-center justify-between">
+              <h3 class="text-[18px] font-extrabold text-charcoal">勤務先の設定</h3>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoalSub">✕</button>
+            </div>
+
+            <div class="p-4 space-y-3 overflow-y-auto">
+              <p class="text-[12px] text-charcoalSub px-1">
+                勤務先ごとの時給・交通費・締日・支払いサイクル（当月払い／翌月払い）を設定できます。
+              </p>
+
+              <div class="space-y-2.5">
+                ${state.workplaces.map(wp => `
+                  <button type="button" onclick="startEditWorkplace('${wp.id}')" class="w-full bg-white hover:bg-bgBase/60 rounded-[20px] p-4 border border-cardBorder shadow-card flex items-center justify-between text-left">
+                    <div class="flex items-center gap-3">
+                      <span class="w-4 h-4 rounded-full shrink-0" style="background-color: ${wp.color}"></span>
+                      <div>
+                        <div class="text-[15px] font-extrabold text-charcoal">${escapeHtml(wp.name)}</div>
+                        <div class="text-[11px] font-semibold text-charcoalSub mt-0.5">
+                          時給 ${formatYen(wp.hourlyWage)} ・ 交通費 ${formatYen(wp.transportAllowance || 0)}/回 ・ ${wp.payoutCycle === 'nextMonth' ? '翌月' : '当月'}${wp.payoutDay}日払い
+                        </div>
+                      </div>
+                    </div>
+                    <svg class="w-4 h-4 text-mutedText" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                  </button>
+                `).join('')}
+              </div>
+
+              <button type="button" onclick="startEditWorkplace('new')" class="w-full bg-charcoal hover:bg-black text-white font-bold text-[14px] py-3.5 rounded-[18px] flex items-center justify-center gap-1.5 mt-2">
+                <span>+ 勤務先を追加</span>
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const d = workplaceEditDraft;
+      modalRoot.innerHTML = `
+        <div onclick="closeModal()" class="absolute inset-0"></div>
+        <div class="relative w-full max-w-[430px] max-h-[92vh] bg-bgBase rounded-t-[30px] shadow-sheet flex flex-col animate-slide-up overflow-hidden z-10">
+          <!-- Header -->
+          <div class="bg-white px-4 py-3.5 border-b border-cardBorder flex items-center justify-between sticky top-0 z-10">
+            <button type="button" onclick="workplaceEditDraft=null; renderWorkplaceSettingsModal();" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoal">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <h3 class="text-[16px] font-extrabold text-charcoal">${d.id ? escapeHtml(d.name || '勤務先') + 'の編集' : '新規勤務先の追加'}</h3>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoalSub">✕</button>
+          </div>
+
+          <div class="p-4 space-y-4 overflow-y-auto">
+            <!-- Group 1: 勤務先名 & 表示色 -->
+            <div class="bg-white rounded-[22px] border border-cardBorder divide-y divide-cardBorder/80 overflow-hidden shadow-card">
+              <div class="p-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-[13px] font-bold text-charcoal">勤務先</span>
+                  <span class="px-1.5 py-0.5 rounded bg-expenseRed text-white text-[9px] font-bold">必須</span>
+                </div>
+                <input
+                  type="text"
+                  placeholder="例：スシロー"
+                  value="${escapeHtml(d.name)}"
+                  oninput="workplaceEditDraft.name = this.value"
+                  class="text-right font-bold text-[14px] text-charcoal placeholder-mutedText focus:outline-none w-full"
+                />
+              </div>
+
+              <div class="p-3.5 flex items-center justify-between gap-2">
+                <span class="text-[13px] font-bold text-charcoal shrink-0">表示色</span>
+                <div class="flex items-center gap-2">
+                  ${WORKPLACE_COLORS.map(c => `
+                    <button type="button" onclick="workplaceEditDraft.color='${c.hex}'; workplaceEditDraft.colorName='${c.name}'; renderWorkplaceSettingsModal();" class="w-6 h-6 rounded-full border-2 transition-transform ${
+                      d.color === c.hex ? 'border-charcoal scale-110' : 'border-transparent'
+                    }" style="background-color: ${c.hex}" title="${c.name}"></button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Group 2: ジャンル & 場所 -->
+            <div class="bg-white rounded-[22px] border border-cardBorder divide-y divide-cardBorder/80 overflow-hidden shadow-card">
+              <div class="p-3.5 flex items-center justify-between gap-3">
+                <span class="text-[13px] font-bold text-charcoal shrink-0">ジャンル</span>
+                <input
+                  type="text"
+                  placeholder="例：居酒屋・カフェ・他飲食店"
+                  value="${escapeHtml(d.genre || '')}"
+                  oninput="workplaceEditDraft.genre = this.value"
+                  class="text-right font-medium text-[13px] text-charcoal placeholder-mutedText focus:outline-none w-full"
+                />
+              </div>
+              <div class="p-3.5 flex items-center justify-between gap-3">
+                <span class="text-[13px] font-bold text-charcoal shrink-0">場所</span>
+                <input
+                  type="text"
+                  placeholder="例：愛知県名古屋市中区"
+                  value="${escapeHtml(d.location || '')}"
+                  oninput="workplaceEditDraft.location = this.value"
+                  class="text-right font-medium text-[13px] text-charcoal placeholder-mutedText focus:outline-none w-full"
+                />
+              </div>
+            </div>
+
+            <!-- Group 3: 締日 & 給料日 & 入金先資産 -->
+            <div class="bg-white rounded-[22px] border border-cardBorder divide-y divide-cardBorder/80 overflow-hidden shadow-card">
+              <div class="p-3.5 flex items-center justify-between gap-3">
+                <span class="text-[13px] font-bold text-charcoal">締日</span>
+                <select onchange="workplaceEditDraft.closingDay = this.value" class="font-bold text-[13px] text-charcoal bg-transparent focus:outline-none text-right">
+                  ${['月末', '15日', '20日', '25日'].map(cd => `<option value="${cd}" ${d.closingDay === cd ? 'selected' : ''}>${cd}</option>`).join('')}
+                </select>
+              </div>
+              <div class="p-3.5 flex items-center justify-between gap-2">
+                <span class="text-[13px] font-bold text-charcoal shrink-0">給料日</span>
+                <div class="flex items-center gap-1.5">
+                  <select onchange="workplaceEditDraft.payoutCycle = this.value" class="bg-bgBase border border-cardBorder rounded-xl px-2.5 py-1.5 text-[12px] font-bold text-charcoal">
+                    <option value="nextMonth" ${d.payoutCycle === 'nextMonth' ? 'selected' : ''}>翌月</option>
+                    <option value="sameMonth" ${d.payoutCycle === 'sameMonth' ? 'selected' : ''}>当月</option>
+                  </select>
+                  <select onchange="workplaceEditDraft.payoutDay = Number(this.value)" class="bg-bgBase border border-cardBorder rounded-xl px-2.5 py-1.5 text-[12px] font-bold text-charcoal">
+                    ${[5, 10, 15, 20, 25, 28, 30].map(day => `<option value="${day}" ${Number(d.payoutDay) === day ? 'selected' : ''}>${day}日</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="p-3.5 flex items-center justify-between gap-3">
+                <span class="text-[13px] font-bold text-charcoal">振込先資産</span>
+                <select onchange="workplaceEditDraft.assetId = this.value" class="font-bold text-[13px] text-charcoal bg-transparent focus:outline-none text-right">
+                  ${state.assets.map(a => `<option value="${a.id}" ${d.assetId === a.id ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <!-- Group 4: 給料・手当情報（基本時給・交通費・深夜手当25%自動計算） -->
+            <div class="space-y-2">
+              <div class="px-1">
+                <div class="text-[13px] font-extrabold text-charcoal">給料・手当情報</div>
+                <p class="text-[11px] text-mutedText">※22:00〜05:00の勤務時間は自動的に深夜手当（+25%）が加算されます。</p>
+              </div>
+              <div class="bg-white rounded-[22px] border border-cardBorder divide-y divide-cardBorder/80 overflow-hidden shadow-card">
+                <div class="p-3.5 flex items-center justify-between gap-3">
+                  <span class="text-[13px] font-bold text-charcoal">全期間（基本時給）</span>
+                  <div class="flex items-center gap-1">
+                    <span class="text-[13px] font-bold text-charcoalSub">時給 ¥</span>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      value="${d.hourlyWage}"
+                      oninput="workplaceEditDraft.hourlyWage = Number(this.value)"
+                      class="w-20 text-right font-extrabold text-[15px] text-charcoal border-b border-cardBorder focus:border-charcoal focus:outline-none"
+                    />
+                    <span class="text-[13px] font-bold text-charcoal">円</span>
+                  </div>
+                </div>
+                <div class="p-3.5 flex items-center justify-between gap-3">
+                  <span class="text-[13px] font-bold text-charcoal">交通費（1勤務あたり）</span>
+                  <div class="flex items-center gap-1">
+                    <span class="text-[13px] font-bold text-charcoalSub">¥</span>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      placeholder="0"
+                      value="${Number(d.transportAllowance) || 0}"
+                      oninput="workplaceEditDraft.transportAllowance = Math.max(0, Number(this.value) || 0)"
+                      class="w-20 text-right font-extrabold text-[15px] text-charcoal border-b border-cardBorder focus:border-charcoal focus:outline-none"
+                    />
+                    <span class="text-[13px] font-bold text-charcoal">円</span>
+                  </div>
+                </div>
+                <div class="p-3.5 flex items-center justify-between gap-3 bg-bgBase/40">
+                  <span class="text-[12px] font-bold text-charcoalSub">深夜手当（22:00〜翌5:00）</span>
+                  <span class="text-[12px] font-extrabold text-charcoal">時給 × 1.25倍（+25%自動計算）</span>
+                </div>
+                <button type="button" onclick="addWorkplaceRateNote()" class="w-full py-3 text-center text-[13px] font-bold text-charcoal hover:bg-bgBase transition-colors">
+                  + 時給を +50円 調整
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-2.5 pt-2 pb-4">
+              <button type="button" onclick="saveWorkplaceDraft()" class="w-full bg-charcoal hover:bg-black text-white font-bold text-[15px] py-3.5 rounded-[18px] shadow-sm">
+                保存する
+              </button>
+              ${d.id && state.workplaces.length > 1 ? `
+                <button type="button" onclick="deleteWorkplace('${d.id}')" class="w-full bg-white border border-cardBorder text-expenseRed font-bold text-[14px] py-3 rounded-[18px]">
+                  この勤務先を削除する
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addWorkplaceRateNote() {
+      if (!workplaceEditDraft) return;
+      workplaceEditDraft.hourlyWage = (Number(workplaceEditDraft.hourlyWage) || 1200) + 50;
+      renderWorkplaceSettingsModal();
+      showToast('時給を +¥50 調整しました');
+    }
+
+    function saveWorkplaceDraft() {
+      if (!workplaceEditDraft) return;
+      const name = (workplaceEditDraft.name || '').trim();
+      if (!name) {
+        showToast('勤務先名を入力してください');
+        return;
+      }
+      const wage = Math.max(1, Math.floor(Number(workplaceEditDraft.hourlyWage) || 1000));
+      const transport = Math.max(0, Math.floor(Number(workplaceEditDraft.transportAllowance) || 0));
+      workplaceEditDraft.name = name;
+      workplaceEditDraft.hourlyWage = wage;
+      workplaceEditDraft.transportAllowance = transport;
+
+      if (workplaceEditDraft.id) {
+        const idx = state.workplaces.findIndex(w => w.id === workplaceEditDraft.id);
+        if (idx !== -1) state.workplaces[idx] = workplaceEditDraft;
+      } else {
+        workplaceEditDraft.id = 'wp_' + Date.now();
+        state.workplaces.push(workplaceEditDraft);
+      }
+
+      saveState();
+      workplaceEditDraft = null;
+      renderWorkplaceSettingsModal();
+      render();
+      showToast(`${name}の設定を保存しました`);
+    }
+
+    function deleteWorkplace(wpId) {
+      if (state.workplaces.length <= 1) {
+        showToast('最低1つの勤務先が必要です');
+        return;
+      }
+      state.workplaces = state.workplaces.filter(w => w.id !== wpId);
+      saveState();
+      workplaceEditDraft = null;
+      renderWorkplaceSettingsModal();
+      render();
+      showToast('勤務先を削除しました');
+    }
+
+    /**
+     * =========================================================================
+     * 12. REVIEW VIEW (振り返り：今月 / 特定期間指定・初期化なし)
+     * =========================================================================
+     */
+    function renderReviewView() {
+      const exps = reviewPeriodMode === 'custom'
+        ? state.expenses.filter(e => (!reviewStartDate || e.date >= reviewStartDate) && (!reviewEndDate || e.date <= reviewEndDate))
+        : getMonthExpenses(state.currentYearMonth);
+
+      const totalSpent = exps.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const totalIncome = reviewPeriodMode === 'custom'
+        ? (() => {
+            const manual = state.incomes
+              .filter(i => (!reviewStartDate || i.date >= reviewStartDate) && (!reviewEndDate || i.date <= reviewEndDate))
+              .reduce((s, i) => s + (Number(i.amount) || 0), 0);
+            const shiftPaid = state.shifts
+              .map(sh => ({ ...sh, ...getShiftPayoutInfo(sh) }))
+              .filter(sh => !sh.isScheduled && (!reviewStartDate || sh.payoutDate >= reviewStartDate) && (!reviewEndDate || sh.payoutDate <= reviewEndDate))
+              .reduce((s, sh) => s + (Number(sh.pay) || 0), 0);
+            return manual + shiftPaid;
+          })()
+        : getMonthTotalIncome(state.currentYearMonth);
+
+      const diff = totalIncome - totalSpent;
+
+      const livingSpent = exps.filter(e => !e.purpose).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const allowanceSpent = exps.filter(e => e.purpose === 'お小遣い').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const cafeteriaSpent = exps.filter(e => e.purpose === '学食代').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+      const headingTitle = reviewPeriodMode === 'custom'
+        ? `${reviewStartDate || '開始日'} 〜 ${reviewEndDate || '終了日'} の振り返り`
+        : '今月の振り返り';
+
+      const catMap = {};
+      exps.forEach(e => {
+        catMap[e.category] = (catMap[e.category] || 0) + (Number(e.amount) || 0);
+      });
+      const catRows = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+
+      const payMap = {};
+      exps.forEach(e => {
+        payMap[e.paymentMethod] = (payMap[e.paymentMethod] || 0) + (Number(e.amount) || 0);
+      });
+      const payRows = Object.entries(payMap).sort((a, b) => b[1] - a[1]);
+
+      return `
+        <div class="space-y-4 pb-2 animate-fade-in">
+          <div class="bg-white rounded-[28px] p-5 border border-cardBorder shadow-card space-y-5">
+
+            <!-- Period Selector -->
+            <div class="space-y-3">
+              <h2 class="text-[18px] font-extrabold text-charcoal">${escapeHtml(headingTitle)}</h2>
+
+              <div class="grid grid-cols-2 bg-bgBase p-1 rounded-full border border-cardBorder">
+                <button type="button" onclick="reviewPeriodMode='thisMonth'; render();" class="py-1.5 px-3 rounded-full text-[12px] font-bold transition-all ${
+                  reviewPeriodMode === 'thisMonth' ? 'bg-charcoal text-white shadow-sm' : 'text-charcoalSub'
+                }">
+                  今月（2026年12月）
+                </button>
+                <button type="button" onclick="reviewPeriodMode='custom'; render();" class="py-1.5 px-3 rounded-full text-[12px] font-bold transition-all ${
+                  reviewPeriodMode === 'custom' ? 'bg-softYellowDeep text-charcoal shadow-sm' : 'text-charcoalSub'
+                }">
+                  特定期間を指定
+                </button>
+              </div>
+
+              ${reviewPeriodMode === 'custom' ? `
+                <div class="bg-bgBase/70 border border-cardBorder rounded-[18px] p-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                  <input type="date" value="${reviewStartDate}" onchange="reviewStartDate=this.value; render();" class="bg-white border border-cardBorder rounded-xl px-2.5 py-2 text-[12px] font-bold text-charcoal" />
+                  <span class="text-xs font-bold text-charcoalSub">〜</span>
+                  <input type="date" value="${reviewEndDate}" onchange="reviewEndDate=this.value; render();" class="bg-white border border-cardBorder rounded-xl px-2.5 py-2 text-[12px] font-bold text-charcoal" />
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- 収入 / 総支出 / 収支差額 -->
+            <div class="grid grid-cols-3 border border-cardBorder rounded-[22px] py-3.5 px-2 text-center bg-white">
+              <div>
+                <div class="text-[11px] font-bold text-charcoalSub">収入</div>
+                <div class="text-[16px] font-extrabold text-incomeGreen mt-1">${formatYen(totalIncome)}</div>
+              </div>
+              <div class="border-x border-cardBorder">
+                <div class="text-[11px] font-bold text-charcoalSub">総支出</div>
+                <div class="text-[16px] font-extrabold text-charcoal mt-1">${formatYen(totalSpent)}</div>
+              </div>
+              <div>
+                <div class="text-[11px] font-bold text-charcoalSub">収支差額</div>
+                <div class="text-[16px] font-extrabold ${diff >= 0 ? 'text-charcoal' : 'text-expenseRed'} mt-1">${formatSignedYen(diff)}</div>
+              </div>
+            </div>
+
+            <!-- 特定用途別の支出 -->
+            <div>
+              <div class="text-[15px] font-extrabold text-charcoal mb-2.5">特定用途別の支出</div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="bg-bgBase/60 border border-cardBorder rounded-[18px] p-3">
+                  <div class="text-[11px] font-bold text-charcoalSub">未指定</div>
+                  <div class="text-[16px] font-extrabold text-charcoal mt-1">${formatYen(livingSpent)}</div>
+                </div>
+                <div class="bg-softYellow/65 border border-softYellowDeep rounded-[18px] p-3">
+                  <div class="text-[11px] font-bold text-charcoalSub">お小遣い利用</div>
+                  <div class="text-[16px] font-extrabold text-charcoal mt-1">${formatYen(allowanceSpent)}</div>
+                </div>
+                <div class="bg-softYellow/65 border border-softYellowDeep rounded-[18px] p-3">
+                  <div class="text-[11px] font-bold text-charcoalSub">学食代利用</div>
+                  <div class="text-[16px] font-extrabold text-charcoal mt-1">${formatYen(cafeteriaSpent)}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- カテゴリー別内訳 -->
+            <div>
+              <div class="text-[15px] font-extrabold text-charcoal mb-2.5">カテゴリー別内訳</div>
+              <div class="border border-cardBorder rounded-[22px] p-4 space-y-3.5">
+                ${catRows.length === 0 ? `
+                  <div class="text-[12px] text-mutedText text-center py-2">対象期間の支出データがありません</div>
+                ` : catRows.map(([cat, val]) => {
+                  const pct = totalSpent > 0 ? Math.round((val / totalSpent) * 100) : 0;
+                  return `
+                    <div>
+                      <div class="flex items-center justify-between text-[13px] mb-1.5">
+                        <span class="font-bold text-charcoal">${escapeHtml(cat)}</span>
+                        <div>
+                          <span class="font-extrabold text-charcoal">${formatYen(val)}</span>
+                          <span class="text-mutedText font-semibold ml-1">(${pct}%)</span>
+                        </div>
+                      </div>
+                      <div class="w-full h-2.5 bg-bgBase rounded-full overflow-hidden">
+                        <div class="h-full bg-charcoal rounded-full" style="width: ${pct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 支払い方法別内訳 -->
+            <div>
+              <div class="text-[15px] font-extrabold text-charcoal mb-2.5">支払い方法別内訳</div>
+              <div class="border border-cardBorder rounded-[22px] p-4 space-y-3">
+                ${payRows.length === 0 ? `
+                  <div class="text-[12px] text-mutedText text-center py-2">対象期間の支払いデータがありません</div>
+                ` : payRows.map(([pm, val]) => {
+                  const pct = totalSpent > 0 ? Math.round((val / totalSpent) * 100) : 0;
+                  return `
+                    <div class="flex items-center justify-between text-[13px]">
+                      <span class="font-bold text-charcoal">${escapeHtml(pm)}</span>
+                      <div>
+                        <span class="font-extrabold text-charcoal">${formatYen(val)}</span>
+                        <span class="text-mutedText font-semibold ml-1">(${pct}%)</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 13. PURPOSE & HANDOVER MODALS (Home Tab Modals)
+     * =========================================================================
+     */
+    function closeModal() {
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.add('hidden');
+      modalRoot.innerHTML = '';
+    }
+
+    function openPurposeModal(purposeName) {
+      const m = getMetrics();
+      const isAllowance = purposeName === 'お小遣い';
+      const remaining = isAllowance ? m.allowanceRemaining : m.cafeteriaRemaining;
+      const baseValue = isAllowance ? state.allowanceBudget : state.cafeteriaBudget;
+      const items = getMonthExpenses(state.currentYearMonth)
+        .filter(e => e.purpose === purposeName)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.remove('hidden');
+
+      modalRoot.innerHTML = `
+        <div onclick="closeModal()" class="absolute inset-0"></div>
+        <div class="relative w-full max-w-[430px] max-h-[85vh] bg-white rounded-t-[30px] shadow-sheet p-5 pb-8 flex flex-col space-y-4 animate-slide-up z-10 overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold text-mutedText">金額自由入力・残高更新</span>
+              <h3 class="text-[20px] font-extrabold text-charcoal">${escapeHtml(purposeName)}</h3>
+            </div>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoalSub">✕</button>
+          </div>
+
+          <div class="bg-softYellow/65 border border-softYellowDeep rounded-[22px] p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[12px] font-bold text-charcoalSub">現在の残高</div>
+                <div class="text-[28px] font-extrabold text-charcoal mt-0.5">${formatYen(remaining)}</div>
+              </div>
+              <div class="text-right text-[11px] font-semibold text-charcoalSub">
+                基準枠: ${formatYen(baseValue)}
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-softYellowDeep/80 space-y-2">
+              <label class="block text-[12px] font-bold text-charcoal">${escapeHtml(purposeName)}の基準金額を入力（円）</label>
+              <div class="flex gap-2">
+                <input id="modal-purpose-input" type="number" inputmode="numeric" value="${baseValue}" class="flex-1 bg-white border border-cardBorder rounded-[14px] py-2.5 px-3.5 text-[16px] font-extrabold text-charcoal focus:outline-none focus:border-charcoal" />
+                <button type="button" onclick="savePurposeModal('${purposeName}')" class="bg-charcoal text-white text-[13px] font-bold px-4 py-2.5 rounded-[14px] shrink-0">
+                  保存
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-[13px] font-bold text-charcoal">今月の利用履歴（${items.length}件）</div>
+            ${items.length === 0 ? `
+              <p class="text-[12px] text-mutedText text-center py-4">今月の利用履歴はありません</p>
+            ` : items.map(e => `
+              <div class="flex items-center justify-between p-3 rounded-2xl border border-cardBorder">
+                <div>
+                  <div class="text-[13px] font-bold text-charcoal">${escapeHtml(e.memo)}</div>
+                  <div class="text-[11px] text-mutedText">${e.date} ・ ${escapeHtml(e.paymentMethod)}</div>
+                </div>
+                <span class="text-[15px] font-extrabold text-charcoal">-${formatYen(e.amount)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function savePurposeModal(purposeName) {
+      const inp = document.getElementById('modal-purpose-input');
+      const val = Math.floor(Number(inp ? inp.value : 0));
+      if (isNaN(val) || val < 0) {
+        showToast('0以上の金額を入力してください');
+        return;
+      }
+      if (purposeName === 'お小遣い') {
+        state.allowanceBudget = val;
+      } else {
+        state.cafeteriaBudget = val;
+      }
+      saveState();
+      openPurposeModal(purposeName);
+      render();
+      showToast(`${purposeName}の金額を ${formatYen(val)} に更新しました`);
+    }
+
+    function openHandoverModal() {
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.remove('hidden');
+
+      modalRoot.innerHTML = `
+        <div onclick="closeModal()" class="absolute inset-0"></div>
+        <div class="relative w-full max-w-[430px] bg-white rounded-t-[30px] shadow-sheet p-5 pb-8 space-y-4 animate-slide-up z-10">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[18px] font-extrabold text-charcoal">今月のお渡しを編集</h3>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-bgBase flex items-center justify-center text-charcoalSub">✕</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[12px] font-bold text-charcoalSub mb-1.5">自分（円）</label>
+              <input id="modal-handover-self" type="number" inputmode="numeric" value="${state.handoverSelf}" class="w-full border border-cardBorder rounded-[16px] py-3 px-3.5 text-[18px] font-extrabold text-charcoal" />
+            </div>
+            <div>
+              <label class="block text-[12px] font-bold text-charcoalSub mb-1.5">家族・予備（円）</label>
+              <input id="modal-handover-family" type="number" inputmode="numeric" value="${state.handoverFamily}" class="w-full border border-cardBorder rounded-[16px] py-3 px-3.5 text-[18px] font-extrabold text-charcoal" />
+            </div>
+          </div>
+          <button type="button" onclick="saveHandoverModal()" class="w-full bg-charcoal text-white font-bold py-3.5 rounded-[18px]">
+            お渡し金額を保存
+          </button>
+        </div>
+      `;
+    }
+
+    function saveHandoverModal() {
+      const sVal = Math.max(0, Math.floor(Number(document.getElementById('modal-handover-self').value || 0)));
+      const fVal = Math.max(0, Math.floor(Number(document.getElementById('modal-handover-family').value || 0)));
+      state.handoverSelf = sVal;
+      state.handoverFamily = fVal;
+      saveState();
+      closeModal();
+      render();
+      showToast('今月のお渡しを更新しました');
+    }
+
+    /**
+     * =========================================================================
+     * 14. INITIALIZE
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      updateNavUI();
+      render();
+    });
+  </script>
+</body>
+</html>
